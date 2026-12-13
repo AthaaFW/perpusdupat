@@ -40,11 +40,24 @@ class KioskController extends Controller
      */
     public function checkIn(Request $request): JsonResponse
     {
+        $allowedPurposes = [
+            'Presensi',
+            'Pinjam Buku',
+            'Membaca Buku / Referensi',
+            'Meminjam / Mengembalikan Buku',
+            'Mengerjakan Tugas',
+            'Diskusi Belajar Kelompok',
+            'Lainnya',
+        ];
+
         $validated = $request->validate([
             'email' => ['required_without:login', 'nullable', 'string'],
             'login' => ['required_without:email', 'nullable', 'string'],
             'password' => ['required', 'string'],
-            'purpose' => ['required', Rule::in(['Presensi', 'Pinjam Buku'])],
+            'purpose' => ['required', Rule::in($allowedPurposes)],
+            'other_purpose' => ['required_if:purpose,Lainnya', 'nullable', 'string', 'max:80'],
+        ], [
+            'other_purpose.required_if' => 'Keperluan lainnya wajib diisi jika memilih Lainnya.',
         ]);
 
         $identifier = trim($validated['login'] ?? $validated['email'] ?? '');
@@ -87,12 +100,23 @@ class KioskController extends Controller
 
         $user = User::where($fieldType, $userIdentifier)->firstOrFail();
 
+        if ($remaining = Visit::cooldownRemainingText($user->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Anda baru saja melakukan presensi. Silakan coba lagi dalam {$remaining}.",
+            ], 429);
+        }
+
         $today = Carbon::today()->toDateString();
+
+        $purposeToSave = $validated['purpose'] === 'Lainnya'
+            ? 'Lainnya: '.trim((string) ($validated['other_purpose'] ?? ''))
+            : $validated['purpose'];
 
         $visit = Visit::create([
             'user_id' => $user->id,
             'visit_date' => $today,
-            'purpose' => $validated['purpose'],
+            'purpose' => $purposeToSave,
             'notes' => 'Presensi Mandiri Kiosk LAN',
         ]);
 
@@ -100,7 +124,7 @@ class KioskController extends Controller
 
         // Pinjam Buku: loginkan siswa agar bisa membuka halaman katalog buku
         $redirect = null;
-        if ($validated['purpose'] === 'Pinjam Buku') {
+        if (in_array($validated['purpose'], ['Pinjam Buku', 'Meminjam / Mengembalikan Buku'], true)) {
             Auth::login($user);
             $request->session()->regenerate();
             $redirect = route('books.index');
