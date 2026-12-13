@@ -148,6 +148,109 @@ test('imports rows beyond the template sample row', function () {
     unlink($filePath);
 });
 
+test('generates annual school report matching the legacy template sheets', function () {
+    $category = Category::create(['code' => '800', 'name' => 'Kesusastraan']);
+    $book = Book::create([
+        'category_id' => $category->id,
+        'isbn' => '9780000000100',
+        'title' => 'Buku Laporan Tahunan',
+        'total_stock' => 3,
+        'available_stock' => 1,
+    ]);
+
+    $student = User::factory()->create([
+        'nis_nip' => 'TEST100',
+        'role' => 'murid',
+        'kelas' => 'XI IPA 1',
+        'angkatan' => '2024',
+    ]);
+
+    Visit::create([
+        'user_id' => $student->id,
+        'visit_date' => '2025-08-15',
+        'purpose' => 'Membaca',
+    ]);
+
+    Loan::create([
+        'user_id' => $student->id,
+        'book_id' => $book->id,
+        'loan_date' => '2025-08-15',
+        'due_date' => '2025-08-22',
+        'status' => 'dipinjam',
+        'quantity' => 2,
+    ]);
+
+    // Outside the 2025/2026 school year: must be excluded
+    Loan::create([
+        'user_id' => $student->id,
+        'book_id' => $book->id,
+        'loan_date' => '2024-08-15',
+        'due_date' => '2024-08-22',
+        'status' => 'kembali',
+        'quantity' => 5,
+    ]);
+
+    $service = new ExcelReportService;
+    $filePath = $service->generateAnnualReport(2025);
+
+    $spreadsheet = IOFactory::load($filePath);
+
+    expect($spreadsheet->getSheetNames())->toBe([
+        'data pengunjung',
+        'data peminjam buku',
+        'laporan keadaan buku',
+        'rekapitulasi jumlah buku',
+        'rekapitulasi pinjaman buku',
+    ]);
+
+    foreach ($spreadsheet->getAllSheets() as $sheet) {
+        expect($sheet->getDrawingCollection())->toHaveCount(1);
+    }
+
+    $daily = $spreadsheet->getSheetByName('rekapitulasi jumlah buku');
+    $logo = $daily->getDrawingCollection()->offsetGet(0);
+    expect($logo->getCoordinates())->not->toBe('A1');
+
+    $visitors = $spreadsheet->getSheetByName('data pengunjung');
+    expect($visitors->getCell('A1')->getValue())->toBe('PEMERINTAH KOTA BANDUNG');
+    expect($visitors->getCell('A8')->getValue())->toContain('2025/2026');
+    expect($visitors->getCell('B32')->getValue())->toBe('Dra. Epon Kurniasih, M.Pd.');
+    expect($visitors->getCell('B33')->getValue())->toBe('NIP. 1960 1204 198302 2 003');
+    expect($visitors->getCell('E32')->getValue())->toBe('Sri Wahyuni A. Ma. Pust');
+    expect($visitors->getCell('D13')->getValue())->toBe(1); // XI, Agustus
+    expect($visitors->getCell('F13')->getValue())->toBe(1);
+
+    $borrowers = $spreadsheet->getSheetByName('data peminjam buku');
+    expect($borrowers->getCell('D12')->getValue())->toBe(1);
+    expect($borrowers->getCell('F12')->getValue())->toBe(1);
+
+    $bookState = $spreadsheet->getSheetByName('laporan keadaan buku');
+    expect($bookState->getCell('B13')->getValue())->toBe('800 Kesusastraan');
+    expect($bookState->getCell('C13')->getValue())->toBe(3);
+    expect($bookState->getCell('D13')->getValue())->toBe(1);
+
+    $daily = $spreadsheet->getSheetByName('rekapitulasi jumlah buku');
+    expect($daily->getCell('Q14')->getValue())->toBe(2); // 15 Agustus
+    expect($daily->getCell('AH14')->getValue())->toBe(2);
+
+    $categoryLoans = $spreadsheet->getSheetByName('rekapitulasi pinjaman buku');
+    expect($categoryLoans->getCell('D12')->getValue())->toBe(2); // Agustus
+    expect($categoryLoans->getCell('O12')->getValue())->toBe(2);
+
+    unlink($filePath);
+});
+
+test('annual report export is restricted to librarians', function () {
+    $student = User::factory()->create(['nis_nip' => 'TEST101', 'role' => 'murid']);
+    $this->actingAs($student)->get('/reports/annual?tahun=2025')->assertForbidden();
+
+    $librarian = User::factory()->create(['nis_nip' => 'LIB101', 'role' => 'pustakawan']);
+    $this->actingAs($librarian)
+        ->get('/reports/annual?tahun=2025')
+        ->assertOk()
+        ->assertDownload('laporan_tahunan_2025-2026.xlsx');
+});
+
 test('adds stock when importing an existing isbn', function () {
     $category = Category::create(['code' => '813', 'name' => 'Sastra']);
     Book::create([
