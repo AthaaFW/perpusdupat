@@ -9,16 +9,43 @@ use App\Models\Visit;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Rap2hpoutre\FastExcel\FastExcel;
 
 class ExcelReportService
 {
+    /**
+     * Fixed-cell layout of the book import template.
+     *
+     * Every field maps to one column, and rows first_data_row..last_data_row
+     * hold one book each. Example: book title is B(first_data_row):B(last_data_row).
+     * A null last_data_row reads up to the last used row of the sheet.
+     *
+     * @var array{first_data_row: int, last_data_row: int|null, columns: array<string, string>}
+     */
+    private const IMPORT_LAYOUT = [
+        'first_data_row' => 3,
+        'last_data_row' => null,
+        'columns' => [
+            'isbn' => 'A',
+            'title' => 'B',
+            'author' => 'C',
+            'publisher' => 'D',
+            'publication_year' => 'E',
+            'jumlah_halaman' => 'F',
+            'category_code' => 'G',
+            'rack_location' => 'H',
+            'sinopsis' => 'I',
+            'quantity' => 'J',
+        ],
+    ];
+
     /**
      * Generate print-ready visit report (A4 Landscape/Portrait fit).
      */
@@ -378,23 +405,37 @@ class ExcelReportService
     }
 
     /**
-     * Generate template for book imports (books_import_template.xlsx).
-     * Strict columns: [ISBN, Judul, Penulis, Penerbit, Tahun, Kode_Kategori, Lokasi_Rak, Jumlah]
+     * Generate the fixed-cell book import template (books_import_template.xlsx).
+     * Layout is driven by IMPORT_LAYOUT: header row 1, one book per data row.
      */
     public function generateImportTemplate(): string
     {
+        $layout = self::IMPORT_LAYOUT;
+        $columns = $layout['columns'];
+        $labels = [
+            'isbn' => 'ISBN',
+            'title' => 'Judul',
+            'author' => 'Penulis',
+            'publisher' => 'Penerbit',
+            'publication_year' => 'Tahun',
+            'jumlah_halaman' => 'Jumlah_Halaman',
+            'category_code' => 'Kode_Kategori',
+            'rack_location' => 'Lokasi_Rak',
+            'sinopsis' => 'Sinopsis',
+            'quantity' => 'Jumlah',
+        ];
+
         $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Template Import Buku');
 
-        $headers = ['ISBN', 'Judul', 'Penulis', 'Penerbit', 'Tahun', 'Kode_Kategori', 'Lokasi_Rak', 'Jumlah'];
-        $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-
-        foreach ($headers as $index => $header) {
-            $sheet->setCellValue("{$cols[$index]}1", $header);
+        foreach ($columns as $field => $col) {
+            $sheet->setCellValue("{$col}1", $labels[$field]);
         }
 
-        $sheet->getStyle('A1:H1')->applyFromArray([
+        $firstCol = reset($columns);
+        $lastCol = end($columns);
+        $sheet->getStyle("{$firstCol}1:{$lastCol}1")->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
             'fill' => [
                 'fillType' => Fill::FILL_SOLID,
@@ -406,26 +447,32 @@ class ExcelReportService
             ],
         ]);
 
-        // Sample rows to demonstrate formatting
+        // Sample book in the first data row, demonstrating the fixed-cell layout
         $sampleData = [
-            ['9786020332956', 'Bumi Manusia', 'Pramoedya Ananta Toer', 'Hasta Mitra', 2005, '813', 'Rak-A1', 5],
-            ['9789792219081', 'Laskar Pelangi', 'Andrea Hirata', 'Bentang Pustaka', 2005, '813', 'Rak-A2', 3],
-            ['9786020822600', 'Ayat-Ayat Cinta', 'Habiburrahman El Shirazy', 'Republika', 2008, '813', 'Rak-B1', 4],
+            'isbn' => '9786020332956',
+            'title' => 'Bumi Manusia',
+            'author' => 'Pramoedya Ananta Toer',
+            'publisher' => 'Hasta Mitra',
+            'publication_year' => 2005,
+            'jumlah_halaman' => 535,
+            'category_code' => '813',
+            'rack_location' => 'Rak-A1',
+            'sinopsis' => 'Kisah Minke di akhir masa kolonial.',
+            'quantity' => 5,
         ];
 
-        $row = 2;
-        foreach ($sampleData as $item) {
-            foreach ($item as $colIdx => $val) {
-                if ($colIdx === 0 || $colIdx === 5) {
-                    $sheet->setCellValueExplicit("{$cols[$colIdx]}{$row}", (string) $val, DataType::TYPE_STRING);
-                } else {
-                    $sheet->setCellValue("{$cols[$colIdx]}{$row}", $val);
-                }
+        $row = $layout['first_data_row'];
+        foreach ($sampleData as $field => $value) {
+            $cell = "{$columns[$field]}{$row}";
+
+            if (in_array($field, ['isbn', 'category_code'], true)) {
+                $sheet->setCellValueExplicit($cell, (string) $value, DataType::TYPE_STRING);
+            } else {
+                $sheet->setCellValue($cell, $value);
             }
-            $row++;
         }
 
-        foreach ($cols as $col) {
+        foreach ($columns as $col) {
             $sheet->getColumnDimension($col)->setAutoSize(true);
         }
 
@@ -437,86 +484,88 @@ class ExcelReportService
     }
 
     /**
-     * Chunked streaming book catalog import with inline error handling.
-     * Prevents out-of-memory errors on 4GB RAM server.
+     * Read the fixed-cell book template and import its rows.
+     * Cells outside IMPORT_LAYOUT are ignored; empty rows are skipped.
      *
      * @return array{imported: int, updated: int, failed: int, errors: list<array{row: int, isbn: string, message: string}>}
      */
-    public function importBooksChunked(string $filePath): array
+    public function importBooks(string $filePath): array
     {
+        $layout = self::IMPORT_LAYOUT;
+        $columns = $layout['columns'];
+
+        $spreadsheet = IOFactory::load($filePath);
+        $sheet = $spreadsheet->getSheetByName('Template Import Buku')
+            ?? $spreadsheet->getActiveSheet();
+
         $importedCount = 0;
         $updatedCount = 0;
         $failedCount = 0;
         $errors = [];
 
-        // Preload categories keyed by code and name (lowercase) to avoid per-row DB lookups
         $categories = Category::all()->keyBy(fn ($c) => strtolower($c->code));
         $categoryFallback = Category::firstOrCreate(['code' => '000'], ['name' => 'Karya Umum / Umum']);
 
-        $rowIndex = 1;
+        $lastRow = $layout['last_data_row'] ?? $sheet->getHighestDataRow();
 
-        // Use FastExcel for stream-reading without loading whole sheet to RAM
-        (new FastExcel)->import($filePath, function ($line) use (
-            &$importedCount,
-            &$updatedCount,
-            &$failedCount,
-            &$errors,
-            &$rowIndex,
-            &$categories,
-            $categoryFallback
-        ) {
-            $rowIndex++;
+        for ($row = $layout['first_data_row']; $row <= $lastRow; $row++) {
+            $isbn = trim((string) $this->cellValue($sheet, "{$columns['isbn']}{$row}"));
+            $title = trim((string) $this->cellValue($sheet, "{$columns['title']}{$row}"));
 
-            // Handle potential variation in header casing
-            $isbn = trim((string) ($line['ISBN'] ?? $line['isbn'] ?? ''));
-            $title = trim((string) ($line['Judul'] ?? $line['judul'] ?? $line['Title'] ?? ''));
-            $author = trim((string) ($line['Penulis'] ?? $line['penulis'] ?? $line['Author'] ?? ''));
-            $publisher = trim((string) ($line['Penerbit'] ?? $line['penerbit'] ?? $line['Publisher'] ?? ''));
-            $year = (int) ($line['Tahun'] ?? $line['tahun'] ?? $line['Year'] ?? 0);
-            $pages = (int) ($line['Jumlah_Halaman'] ?? $line['Halaman'] ?? $line['halaman'] ?? $line['jumlah_halaman'] ?? $line['Pages'] ?? 0);
-            $categoryCode = strtolower(trim((string) ($line['Kode_Kategori'] ?? $line['kode_kategori'] ?? $line['Category'] ?? '')));
-            $rackLocation = trim((string) ($line['Lokasi_Rak'] ?? $line['lokasi_rak'] ?? $line['Rack'] ?? ''));
-            $sinopsis = trim((string) ($line['Sinopsis'] ?? $line['sinopsis'] ?? $line['Synopsis'] ?? ''));
-            $quantity = (int) ($line['Jumlah'] ?? $line['jumlah'] ?? $line['Qty'] ?? $line['Stock'] ?? 1);
+            // Blank row: nothing to import
+            if ($isbn === '' && $title === '') {
+                continue;
+            }
 
-            // Validation checks
-            if (empty($isbn)) {
+            if ($isbn === '') {
                 $failedCount++;
                 $errors[] = [
-                    'row' => $rowIndex,
+                    'row' => $row,
                     'isbn' => '-',
                     'message' => 'Kolom ISBN tidak boleh kosong.',
                 ];
 
-                return;
+                continue;
             }
 
-            if (empty($title)) {
+            if ($title === '') {
                 $failedCount++;
                 $errors[] = [
-                    'row' => $rowIndex,
+                    'row' => $row,
                     'isbn' => $isbn,
                     'message' => "Buku dengan ISBN {$isbn} tidak memiliki Judul.",
                 ];
 
-                return;
+                continue;
             }
+
+            $author = trim((string) $this->cellValue($sheet, "{$columns['author']}{$row}"));
+            $publisher = trim((string) $this->cellValue($sheet, "{$columns['publisher']}{$row}"));
+            $year = (int) $this->cellValue($sheet, "{$columns['publication_year']}{$row}");
+            $pages = (int) $this->cellValue($sheet, "{$columns['jumlah_halaman']}{$row}");
+            $categoryCode = strtolower(trim((string) $this->cellValue($sheet, "{$columns['category_code']}{$row}")));
+            $rackLocation = trim((string) $this->cellValue($sheet, "{$columns['rack_location']}{$row}"));
+            $sinopsis = trim((string) $this->cellValue($sheet, "{$columns['sinopsis']}{$row}"));
+            $quantity = (int) $this->cellValue($sheet, "{$columns['quantity']}{$row}");
 
             if ($quantity < 0) {
                 $failedCount++;
                 $errors[] = [
-                    'row' => $rowIndex,
+                    'row' => $row,
                     'isbn' => $isbn,
                     'message' => 'Jumlah stok tidak boleh negatif.',
                 ];
 
-                return;
+                continue;
             }
 
-            // Find or associate category
+            if ($quantity === 0) {
+                $quantity = 1;
+            }
+
             $category = $categories->get($categoryCode);
             if (! $category) {
-                if (! empty($categoryCode)) {
+                if ($categoryCode !== '') {
                     $category = Category::create([
                         'code' => strtoupper($categoryCode),
                         'name' => 'Kategori '.strtoupper($categoryCode),
@@ -527,7 +576,6 @@ class ExcelReportService
                 }
             }
 
-            // Database insertion/update in transaction
             try {
                 DB::transaction(function () use (
                     $isbn,
@@ -557,10 +605,10 @@ class ExcelReportService
                         if ($pages > 0) {
                             $existing->jumlah_halaman = $pages;
                         }
-                        if (! empty($rackLocation)) {
+                        if ($rackLocation !== '') {
                             $existing->rack_location = $rackLocation;
                         }
-                        if (! empty($sinopsis)) {
+                        if ($sinopsis !== '') {
                             $existing->sinopsis = $sinopsis;
                         }
                         $existing->category_id = $category->id;
@@ -588,12 +636,12 @@ class ExcelReportService
             } catch (\Throwable $e) {
                 $failedCount++;
                 $errors[] = [
-                    'row' => $rowIndex,
+                    'row' => $row,
                     'isbn' => $isbn,
                     'message' => 'Database error: '.$e->getMessage(),
                 ];
             }
-        });
+        }
 
         return [
             'imported' => $importedCount,
@@ -601,5 +649,19 @@ class ExcelReportService
             'failed' => $failedCount,
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * Read a single cell as a scalar value, tolerating formulas and rich text.
+     */
+    private function cellValue(Worksheet $sheet, string $cell): string|int|float|null
+    {
+        $value = $sheet->getCell($cell)->getCalculatedValue();
+
+        if (is_object($value) && method_exists($value, 'getPlainText')) {
+            return $value->getPlainText();
+        }
+
+        return $value;
     }
 }

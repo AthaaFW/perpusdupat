@@ -159,7 +159,7 @@ class BookController extends Controller
         $storedPath = $file->storeAs('imports', 'import_'.time().'_'.$file->getClientOriginalName());
         $fullPath = Storage::path($storedPath);
 
-        $result = $excelService->importBooksChunked($fullPath);
+        $result = $excelService->importBooks($fullPath);
 
         // Remove uploaded temp file
         Storage::delete($storedPath);
