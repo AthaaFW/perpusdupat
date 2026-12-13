@@ -197,3 +197,41 @@ test('librarian visit store supports Lainnya purpose with custom text', function
         'purpose' => 'Lainnya: Konsultasi lomba karya tulis',
     ]);
 });
+
+test('same student cannot check in again within 3 minutes and can check in after 3 minutes', function () {
+    $librarian = User::factory()->create(['nis_nip' => 'LIB001', 'role' => 'pustakawan']);
+    $student = User::factory()->create([
+        'email' => 'siswa_cooldown@perpusdupat.sch.id',
+        'nis_nip' => '20241102',
+        'role' => 'murid',
+        'password' => Hash::make('password123'),
+    ]);
+
+    // First check-in succeeds
+    $first = $this->actingAs($librarian)->postJson(route('kiosk.check-in'), [
+        'login' => '20241102',
+        'password' => 'password123',
+        'purpose' => 'Membaca Buku / Referensi',
+    ]);
+    $first->assertStatus(200);
+
+    // Immediate second check-in is blocked with 429
+    $second = $this->actingAs($librarian)->postJson(route('kiosk.check-in'), [
+        'login' => '20241102',
+        'password' => 'password123',
+        'purpose' => 'Mengerjakan Tugas',
+    ]);
+    $second->assertStatus(429)
+        ->assertJson(['success' => false]);
+
+    // After 3 minutes, check-in succeeds again
+    $this->travel(3)->minutes();
+
+    $third = $this->actingAs($librarian)->postJson(route('kiosk.check-in'), [
+        'login' => '20241102',
+        'password' => 'password123',
+        'purpose' => 'Mengerjakan Tugas',
+    ]);
+    $third->assertStatus(200)
+        ->assertJson(['success' => true]);
+});

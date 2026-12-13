@@ -11,6 +11,8 @@ class Visit extends Model
 {
     use HasFactory;
 
+    public const CHECKIN_COOLDOWN_MINUTES = 3;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -57,5 +59,33 @@ class Visit extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * Return human-readable remaining cooldown text if user checked in within cooldown window.
+     */
+    public static function cooldownRemainingText(int $userId, int $minutes = self::CHECKIN_COOLDOWN_MINUTES): ?string
+    {
+        $recentVisit = static::where('user_id', $userId)
+            ->where('created_at', '>', now()->subMinutes($minutes))
+            ->latest('created_at')
+            ->first();
+
+        if (! $recentVisit) {
+            return null;
+        }
+
+        $waitSeconds = (int) now()->diffInSeconds($recentVisit->created_at->copy()->addMinutes($minutes), false);
+        if ($waitSeconds <= 0) {
+            return null;
+        }
+
+        if ($waitSeconds >= 60) {
+            $waitMinutes = (int) ceil($waitSeconds / 60);
+
+            return "{$waitMinutes} menit";
+        }
+
+        return "{$waitSeconds} detik";
     }
 }

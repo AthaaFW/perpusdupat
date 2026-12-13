@@ -100,6 +100,13 @@ class KioskController extends Controller
 
         $user = User::where($fieldType, $userIdentifier)->firstOrFail();
 
+        if ($remaining = Visit::cooldownRemainingText($user->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Anda baru saja melakukan presensi. Silakan coba lagi dalam {$remaining}.",
+            ], 429);
+        }
+
         $today = Carbon::today()->toDateString();
 
         $purposeToSave = $validated['purpose'] === 'Lainnya'
