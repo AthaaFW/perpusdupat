@@ -89,10 +89,15 @@ class VisitController extends Controller
             ->whereDate('visit_date', $today)
             ->exists();
 
+        $purpose = $request->input('purpose', 'Membaca');
+        if ($purpose === 'Lainnya' && $request->filled('other_purpose')) {
+            $purpose = 'Lainnya: '.trim((string) $request->input('other_purpose'));
+        }
+
         $visit = Visit::create([
             'user_id' => $targetUserId,
             'visit_date' => $today,
-            'purpose' => $request->input('purpose', 'Membaca'),
+            'purpose' => $purpose,
             'notes' => $request->input('notes'),
         ]);
 
