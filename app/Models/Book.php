@@ -94,6 +94,14 @@ class Book extends Model
     }
 
     /**
+     * Whether this book belongs to a bulk-loanable category (e.g., Buku Pelajaran).
+     */
+    public function isBulkLoanable(): bool
+    {
+        return (bool) ($this->category?->is_bulk_loanable ?? false);
+    }
+
+    /**
      * Loans for the book.
      */
     public function loans(): HasMany

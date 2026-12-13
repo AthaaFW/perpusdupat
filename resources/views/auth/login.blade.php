@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Masuk - Perpus Dupat | SMA Negeri 24 Bandung</title>
+    <title>Masuk - 24 Library | SMA Negeri 24 Bandung</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -82,7 +82,7 @@
 
             <!-- Clean Bottom Footer -->
             <div class="relative z-10 pt-4 border-t border-white/15 text-[11px] text-blue-100/70 flex items-center justify-between">
-                <span>&copy; {{ date('Y') }} Perpus Dupat. All rights reserved.</span>
+                <span>&copy; {{ date('Y') }} 24 Library. All rights reserved.</span>
             </div>
         </div>
 

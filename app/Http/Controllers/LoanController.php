@@ -133,6 +133,16 @@ class LoanController extends Controller
             $borrower = $currentUser;
         }
 
+        // Siswa berstatus Lulus (Alumni) tidak dapat meminjam buku
+        if ($borrower->isMurid() && $borrower->isLulus()) {
+            return $this->fail(
+                $request,
+                $currentUser->isMurid()
+                    ? 'Akun Anda berstatus Lulus (Alumni) sehingga hanya dapat melihat-lihat dan tidak dapat meminjam buku.'
+                    : "Siswa {$borrower->name} berstatus Lulus (Alumni) dan tidak dapat meminjam buku."
+            );
+        }
+
         // Siswa tidak bisa mengajukan peminjaman jika peminjaman sebelumnya belum selesai
         if ($borrower->isMurid() && $borrower->hasUnfinishedLoans()) {
             return $this->fail(
@@ -169,19 +179,28 @@ class LoanController extends Controller
 
         $isPustakawan = $currentUser->isPustakawan();
         $loanStatus = $isPustakawan ? 'dipinjam' : 'menunggu_persetujuan';
+        $loanType = $request->input('loan_type', 'reguler');
+        $className = $loanType === 'kelas' ? trim((string) $request->input('class_name', '')) : null;
+        $quantitiesInput = (array) $request->input('quantities', []);
 
         try {
-            $receipt = DB::transaction(function () use ($bookIds, $borrower, $currentUser, $loanDate, $dueDate, $loanStatus, $isPustakawan) {
+            $receipt = DB::transaction(function () use ($bookIds, $borrower, $currentUser, $loanDate, $dueDate, $loanStatus, $isPustakawan, $loanType, $className, $quantitiesInput) {
                 // Lock rows so concurrent checkouts cannot oversell stock
-                $books = Book::whereIn('id', $bookIds)->lockForUpdate()->get();
+                $books = Book::with('category')->whereIn('id', $bookIds)->lockForUpdate()->get();
 
                 if ($books->count() !== count($bookIds)) {
                     throw new \DomainException('Beberapa buku di keranjang sudah tidak tersedia.');
                 }
 
                 foreach ($books as $book) {
-                    if ($book->available_stock <= 0) {
-                        throw new \DomainException("Maaf, stok buku '{$book->title}' sedang kosong.");
+                    $qty = $loanType === 'kelas' ? max(1, (int) ($quantitiesInput[$book->id] ?? 1)) : 1;
+
+                    if ($loanType === 'kelas' && ! $book->isBulkLoanable()) {
+                        throw new \DomainException("Hanya buku kategori Buku Pelajaran / Bahan Ajar yang dapat dipinjam banyak untuk satu kelas. Buku '{$book->title}' bukan kategori Buku Pelajaran.");
+                    }
+
+                    if ($book->available_stock < $qty) {
+                        throw new \DomainException("Maaf, stok tersedia buku '{$book->title}' hanya {$book->available_stock} eksemplar (diminta {$qty}).");
                     }
                 }
 
@@ -191,18 +210,23 @@ class LoanController extends Controller
                     'loan_date' => $loanDate->toDateString(),
                     'due_date' => $dueDate->toDateString(),
                     'status' => $isPustakawan ? LoanReceipt::STATUS_APPROVED : LoanReceipt::STATUS_PENDING,
+                    'loan_type' => $loanType,
+                    'class_name' => $className,
                 ]);
 
                 $receipt->update(['receipt_number' => LoanReceipt::numberFor($receipt)]);
 
                 foreach ($books as $book) {
+                    $qty = $loanType === 'kelas' ? max(1, (int) ($quantitiesInput[$book->id] ?? 1)) : 1;
+
                     if ($isPustakawan) {
-                        $book->decrement('available_stock');
+                        $book->decrement('available_stock', $qty);
                     }
 
                     Loan::create([
                         'user_id' => $borrower->id,
                         'book_id' => $book->id,
+                        'quantity' => $qty,
                         'loan_receipt_id' => $receipt->id,
                         'loan_date' => $loanDate->toDateString(),
                         'due_date' => $dueDate->toDateString(),
@@ -309,7 +333,7 @@ class LoanController extends Controller
         $returnDate = $request->input('return_date') ? Carbon::parse($request->input('return_date')) : Carbon::today();
 
         DB::transaction(function () use ($loan, $returnDate, $request) {
-            $loan->book->increment('available_stock');
+            $loan->book->increment('available_stock', max(1, (int) $loan->quantity));
             $loan->update([
                 'return_date' => $returnDate->toDateString(),
                 'status' => 'kembali',

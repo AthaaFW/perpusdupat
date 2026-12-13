@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Kiosk Presensi Mandiri - Perpus Dupat | SMA Negeri 24 Bandung</title>
+    <title>Kiosk Presensi Mandiri - 24 Library | SMA Negeri 24 Bandung</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
@@ -37,6 +37,21 @@
         successStudent: null,
         resetCountdown: 4,
         countdownTimer: null,
+
+        // New Student Self-Registration Modal
+        showRegisterModal: false,
+        isRegistering: false,
+        regError: '',
+        regForm: {
+            name: '',
+            nis_nip: '',
+            kelas: '',
+            angkatan: '{{ date('Y') }}',
+            email: '',
+            phone: '',
+            password: '',
+            password_confirmation: ''
+        },
 
         init() {
             this.updateClock();
@@ -137,6 +152,88 @@
                 Alpine.store('toast').notify('Gagal menghubungi server perpustakaan.', 'error');
                 this.$refs.emailInput.focus();
             });
+        },
+
+        closeSuccessModal() {
+            if (this.countdownTimer) {
+                clearInterval(this.countdownTimer);
+                this.countdownTimer = null;
+            }
+            this.showSuccessModal = false;
+            this.successStudent = null;
+            this.$nextTick(() => {
+                this.$refs.emailInput.focus();
+            });
+        },
+
+        openRegisterModal() {
+            this.regError = '';
+            this.showRegisterModal = true;
+            this.$nextTick(() => {
+                this.$refs.regNameInput.focus();
+            });
+        },
+
+        closeRegisterModal() {
+            this.showRegisterModal = false;
+            this.regError = '';
+            this.$nextTick(() => {
+                this.$refs.emailInput.focus();
+            });
+        },
+
+        submitRegistration() {
+            this.isRegistering = true;
+            this.regError = '';
+
+            fetch('{{ route('kiosk.register') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(this.regForm)
+            })
+            .then(async res => {
+                const data = await res.json();
+                return { ok: res.ok, data };
+            })
+            .then(({ ok, data }) => {
+                this.isRegistering = false;
+                if (ok && data.success) {
+                    if (window.Alpine && Alpine.store('toast')) {
+                        Alpine.store('toast').notify(data.message, 'success');
+                    }
+                    this.email = this.regForm.nis_nip.trim();
+                    this.password = this.regForm.password;
+                    this.regForm = {
+                        name: '',
+                        nis_nip: '',
+                        kelas: '',
+                        angkatan: '{{ date('Y') }}',
+                        email: '',
+                        phone: '',
+                        password: '',
+                        password_confirmation: ''
+                    };
+                    this.showRegisterModal = false;
+                    this.$nextTick(() => {
+                        this.$refs.emailInput.focus();
+                    });
+                } else {
+                    if (data.errors) {
+                        const firstKey = Object.keys(data.errors)[0];
+                        this.regError = data.errors[firstKey][0];
+                    } else {
+                        this.regError = data.message || 'Gagal mendaftar. Periksa kembali data Anda.';
+                    }
+                }
+            })
+            .catch(() => {
+                this.isRegistering = false;
+                this.regError = 'Gagal menghubungi server perpustakaan.';
+            });
         }
       }">
 
@@ -147,7 +244,7 @@
                 <img src="/images/logo-sman24.jpg" alt="Logo SMAN 24" class="w-full h-full object-contain">
             </div>
             <div>
-                <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">PERPUS DUPAT</h1>
+                <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">24 LIBRARY</h1>
                 <p class="text-xs text-slate-500 mt-1">Presensi Kehadiran Siswa &bull; SMA Negeri 24 Bandung</p>
             </div>
         </div>
@@ -279,8 +376,13 @@
                 </button>
             </form>
 
-            <div class="pt-3 border-t border-slate-100 text-[11px] text-slate-400">
-                Gunakan akun yang sama dengan Portal Siswa.
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span>Gunakan akun yang sama dengan Portal Siswa.</span>
+                <button type="button"
+                        @click="openRegisterModal()"
+                        class="font-semibold text-[#1a4f8b] hover:text-[#102a54] hover:underline text-left sm:text-right transition">
+                    Siswa Baru? Daftar Akun Mandiri &rarr;
+                </button>
             </div>
         </div>
 
@@ -373,6 +475,96 @@
                     <span class="text-[11px] opacity-75 font-mono" x-text="'(' + resetCountdown + 's)'"></span>
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- New Student Self-Registration Modal -->
+    <div x-cloak
+         x-show="showRegisterModal"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200"
+         @keydown.escape.window="closeRegisterModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative max-h-[92vh] overflow-y-auto"
+             @click.stop>
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#1a4f8b] text-[11px] font-semibold mb-1.5">
+                        Pendaftaran Siswa Baru
+                    </span>
+                    <h3 class="text-lg font-bold text-slate-900">Daftar Akun Mandiri</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Setelah mendaftar, akun langsung aktif untuk presensi &amp; peminjaman.</p>
+                </div>
+                <button type="button" @click="closeRegisterModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div x-show="regError" x-cloak class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium" x-text="regError"></div>
+
+            <form @submit.prevent="submitRegistration()" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                    <input type="text" x-ref="regNameInput" x-model="regForm.name" required placeholder="Contoh: Ahmad Pratama"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">NIS <span class="text-rose-500">*</span></label>
+                        <input type="text" x-model="regForm.nis_nip" required placeholder="Contoh: 2026101"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas <span class="text-rose-500">*</span></label>
+                        <input type="text" x-model="regForm.kelas" required placeholder="Contoh: X-1"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Angkatan / Tahun Masuk <span class="text-rose-500">*</span></label>
+                        <input type="text" x-model="regForm.angkatan" required placeholder="Contoh: {{ date('Y') }}"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">No. HP <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                        <input type="tel" x-model="regForm.phone" placeholder="0812..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <input type="email" x-model="regForm.email" placeholder="nama@email.com"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi <span class="text-rose-500">*</span></label>
+                        <input type="password" x-model="regForm.password" required placeholder="Minimal 8 karakter"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ulangi Kata Sandi <span class="text-rose-500">*</span></label>
+                        <input type="password" x-model="regForm.password_confirmation" required placeholder="Ulangi kata sandi"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" @click="closeRegisterModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+                        Batal
+                    </button>
+                    <button type="submit" :disabled="isRegistering"
+                            class="px-5 py-2.5 rounded-xl bg-[#1a4f8b] hover:bg-[#153e75] disabled:opacity-60 text-white text-xs font-semibold transition flex items-center gap-2">
+                        <span x-show="isRegistering" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                        <span x-text="isRegistering ? 'Mendaftarkan...' : 'Daftar & Lanjut Presensi'"></span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

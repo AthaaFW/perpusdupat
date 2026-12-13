@@ -33,6 +33,8 @@ class LoanReceipt extends Model
         'loan_date',
         'due_date',
         'status',
+        'loan_type',
+        'class_name',
         'extension_status',
         'extension_count',
         'extension_requested_at',
@@ -48,7 +50,7 @@ class LoanReceipt extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function processor(): BelongsTo
@@ -69,6 +71,11 @@ class LoanReceipt extends Model
     public function isRejected(): bool
     {
         return $this->status === self::STATUS_REJECTED;
+    }
+
+    public function isClassLoan(): bool
+    {
+        return $this->loan_type === 'kelas';
     }
 
     public function isExtensionPending(): bool

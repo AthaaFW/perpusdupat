@@ -9,5 +9,6 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
+    Route::get('/books/check-isbn/{isbn}', [BookApiController::class, 'checkIsbn']);
     Route::post('/books/isbn-scan', [BookApiController::class, 'scanIsbn']);
 });

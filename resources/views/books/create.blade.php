@@ -80,12 +80,6 @@
                     @error('jumlah_halaman') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <!-- Rack Location -->
-                <div>
-                    <label for="rack_location" class="block text-xs font-medium text-gray-700 mb-1.5">Lokasi Rak Simpan</label>
-                    <input type="text" name="rack_location" id="rack_location" value="{{ old('rack_location') }}" placeholder="Contoh: Rak-A2, Lemari-01" class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs font-mono focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
-                </div>
-
                 <!-- Total Stock -->
                 <div>
                     <label for="total_stock" class="block text-xs font-medium text-gray-700 mb-1.5">Jumlah Stok Eksemplar <span class="text-rose-500">*</span></label>

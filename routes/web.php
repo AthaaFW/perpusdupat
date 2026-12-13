@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KioskController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanReceiptController;
+use App\Http\Controllers\StudentController;
 use App\Http\Controllers\VisitController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,16 @@ Route::middleware('auth')->group(function () {
         // Kiosk
         Route::get('/kiosk', [KioskController::class, 'index'])->name('kiosk.index');
         Route::post('/kiosk/check-in', [KioskController::class, 'checkIn'])->name('kiosk.check-in');
+        Route::post('/kiosk/register', [KioskController::class, 'registerStudent'])->name('kiosk.register');
+
+        // Manajemen Siswa (Aktif, Lulus/Alumni, Keluar/Dihapus)
+        Route::get('/students', [StudentController::class, 'index'])->name('students.index');
+        Route::post('/students/{student}/graduate', [StudentController::class, 'markGraduated'])->name('students.graduate');
+        Route::post('/students/{student}/reactivate', [StudentController::class, 'reactivate'])->name('students.reactivate');
+        Route::post('/students/bulk-graduate', [StudentController::class, 'bulkGraduate'])->name('students.bulk-graduate');
+        Route::delete('/students/{student}', [StudentController::class, 'destroy'])->name('students.destroy');
+        Route::post('/students/bulk-delete', [StudentController::class, 'bulkDestroy'])->name('students.bulk-delete');
+        Route::post('/students/{id}/restore', [StudentController::class, 'restore'])->name('students.restore');
 
         // Visits
         Route::post('/visits', [VisitController::class, 'store'])->name('visits.store');

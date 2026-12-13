@@ -40,6 +40,8 @@ class RegisteredUserController extends Controller
                 'max:30',
                 'unique:users,nis_nip',
             ],
+            'kelas' => ['required', 'string', 'max:30'],
+            'angkatan' => ['required', 'string', 'max:10'],
             'email' => [
                 'required',
                 'string',
@@ -54,6 +56,8 @@ class RegisteredUserController extends Controller
             'name.required' => 'Nama lengkap wajib diisi.',
             'nis_nip.required' => 'Nomor Induk Siswa (NIS) wajib diisi.',
             'nis_nip.unique' => 'NIS ini sudah terdaftar di sistem.',
+            'kelas.required' => 'Kelas wajib diisi.',
+            'angkatan.required' => 'Tahun angkatan wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Alamat email ini sudah terdaftar.',
@@ -64,6 +68,8 @@ class RegisteredUserController extends Controller
         User::create([
             'name' => $validated['name'],
             'nis_nip' => trim($validated['nis_nip']),
+            'kelas' => trim($validated['kelas']),
+            'angkatan' => trim($validated['angkatan']),
             'email' => trim($validated['email']),
             'phone' => $validated['phone'] ? trim($validated['phone']) : null,
             'password' => Hash::make($validated['password']),

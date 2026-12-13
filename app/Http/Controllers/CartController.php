@@ -30,7 +30,7 @@ class CartController extends Controller
         Gate::authorize('create', Loan::class);
 
         $ids = self::ids($request);
-        $books = Book::whereIn('id', $ids)->get();
+        $books = Book::with('category')->whereIn('id', $ids)->get();
 
         if ($request->wantsJson()) {
             return response()->json(['books' => $books, 'count' => $books->count(), 'max' => self::MAX_ITEMS]);
@@ -44,6 +44,10 @@ class CartController extends Controller
         Gate::authorize('create', Loan::class);
 
         $ids = self::ids($request);
+
+        if ($request->user()?->isLulus()) {
+            return $this->respond($request, false, 'Akun berstatus Lulus (Alumni) hanya dapat melihat katalog dan tidak dapat meminjam buku.', count($ids));
+        }
 
         if ($request->user()?->isMurid() && $request->user()->hasUnfinishedLoans()) {
             return $this->respond($request, false, 'Anda belum dapat menambahkan buku ke keranjang karena masih memiliki peminjaman yang belum selesai.', count($ids));

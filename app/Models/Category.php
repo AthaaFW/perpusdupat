@@ -18,7 +18,15 @@ class Category extends Model
     protected $fillable = [
         'name',
         'code',
+        'is_bulk_loanable',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_bulk_loanable' => 'boolean',
+        ];
+    }
 
     /**
      * Books in this category.

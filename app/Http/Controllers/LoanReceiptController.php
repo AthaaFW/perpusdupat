@@ -47,8 +47,9 @@ class LoanReceiptController extends Controller
                 $books = Book::whereIn('id', $loans->pluck('book_id'))->lockForUpdate()->get()->keyBy('id');
 
                 foreach ($loans as $loan) {
-                    if ($books[$loan->book_id]->available_stock <= 0) {
-                        throw new \DomainException("Stok buku '{$books[$loan->book_id]->title}' sedang habis.");
+                    $qty = max(1, (int) $loan->quantity);
+                    if ($books[$loan->book_id]->available_stock < $qty) {
+                        throw new \DomainException("Stok buku '{$books[$loan->book_id]->title}' tidak mencukupi (tersedia {$books[$loan->book_id]->available_stock}, diminta {$qty}).");
                     }
                 }
 
@@ -56,7 +57,8 @@ class LoanReceiptController extends Controller
                 $due = $today->copy()->addDays(7);
 
                 foreach ($loans as $loan) {
-                    $books[$loan->book_id]->decrement('available_stock');
+                    $qty = max(1, (int) $loan->quantity);
+                    $books[$loan->book_id]->decrement('available_stock', $qty);
                     $loan->update([
                         'status' => 'dipinjam',
                         'loan_date' => $today->toDateString(),
@@ -175,7 +177,7 @@ class LoanReceiptController extends Controller
                 }
 
                 foreach ($loans as $loan) {
-                    Book::whereKey($loan->book_id)->increment('available_stock');
+                    Book::whereKey($loan->book_id)->increment('available_stock', max(1, (int) $loan->quantity));
                     $loan->update([
                         'return_date' => $returnDate->toDateString(),
                         'status' => 'kembali',

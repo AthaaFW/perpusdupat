@@ -329,7 +329,7 @@
                         <th class="py-2.5 px-3 font-bold w-10 text-center">#</th>
                         <th class="py-2.5 px-3 font-bold">Judul Buku</th>
                         <th class="py-2.5 px-3 font-bold w-32">ISBN</th>
-                        <th class="py-2.5 px-3 font-bold w-24">Lokasi Rak</th>
+                        <th class="py-2.5 px-3 font-bold w-16 text-center">Jumlah</th>
                         <th class="py-2.5 px-3 font-bold w-32 text-center">Status</th>
                     </tr>
                 </thead>
@@ -339,7 +339,7 @@
                             <td class="py-2.5 px-3 text-center font-medium text-slate-500">{{ $i + 1 }}</td>
                             <td class="py-2.5 px-3 font-semibold text-slate-900">{{ $loan->book->title }}</td>
                             <td class="py-2.5 px-3 font-mono text-slate-600 text-[11px]">{{ $loan->book->isbn }}</td>
-                            <td class="py-2.5 px-3 text-slate-700 font-medium">{{ $loan->book->rack_location ?? '-' }}</td>
+                            <td class="py-2.5 px-3 text-center font-mono font-bold text-slate-800">{{ $loan->quantity ?? 1 }} eks</td>
                             <td class="py-2.5 px-3 text-center">
                                 <span class="capitalize text-[11px] font-medium text-slate-700">
                                     {{ str_replace('_', ' ', $loan->status) }}
@@ -350,8 +350,13 @@
                 </tbody>
                 <tfoot>
                     <tr class="border-t-2 border-slate-300 font-bold bg-slate-50/50">
-                        <td colspan="4" class="py-2.5 px-3 text-right text-slate-800">Total Buku:</td>
-                        <td class="py-2.5 px-3 text-center text-slate-900 font-extrabold">{{ $receipt->loans->count() }} Buku</td>
+                        <td colspan="3" class="py-2.5 px-3 text-right text-slate-800">
+                            @if($receipt->isClassLoan())
+                                <span class="mr-2 inline-flex items-center px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px]">Pinjam Kelas: {{ $receipt->class_name }}</span>
+                            @endif
+                            Total Eksemplar:
+                        </td>
+                        <td colspan="2" class="py-2.5 px-3 text-center text-slate-900 font-extrabold">{{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }} Eksemplar</td>
                     </tr>
                 </tfoot>
             </table>
@@ -406,9 +411,15 @@
                             <span class="font-semibold text-slate-900">{{ $receipt->user?->name ?? 'Siswa' }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-500">Jumlah Buku:</span>
-                            <span class="font-semibold text-slate-800">{{ $receipt->loans->count() }} buku</span>
+                            <span class="text-slate-500">Jumlah Eksemplar:</span>
+                            <span class="font-semibold text-slate-800">{{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }} eksemplar ({{ $receipt->loans->count() }} judul)</span>
                         </div>
+                        @if($receipt->isClassLoan())
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Mode Pinjam:</span>
+                                <span class="font-semibold text-amber-700">Pinjam Kelas ({{ $receipt->class_name }})</span>
+                            </div>
+                        @endif
                     </div>
 
                     <p class="text-xs text-slate-600 leading-relaxed">
@@ -494,8 +505,8 @@
                             <span class="font-semibold text-slate-900">{{ $receipt->user?->name ?? 'Siswa' }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-500">Total Buku:</span>
-                            <span class="font-semibold text-slate-800">{{ $receipt->loans->count() }} buku</span>
+                            <span class="text-slate-500">Total Eksemplar:</span>
+                            <span class="font-semibold text-slate-800">{{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }} eksemplar</span>
                         </div>
                     </div>
 
@@ -539,8 +550,8 @@
                             <span class="font-mono font-semibold text-[#1a4f8b]">{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-500">Jumlah Buku:</span>
-                            <span class="font-semibold text-slate-800">{{ $receipt->loans->count() }} buku</span>
+                            <span class="text-slate-500">Jumlah Eksemplar:</span>
+                            <span class="font-semibold text-slate-800">{{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }} eksemplar</span>
                         </div>
                     </div>
 
@@ -587,8 +598,8 @@
                             <span class="font-semibold text-slate-800">{{ $receipt->due_date->translatedFormat('d F Y') }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-500">Jumlah Buku:</span>
-                            <span class="font-semibold text-slate-800">{{ $receipt->loans->count() }} buku</span>
+                            <span class="text-slate-500">Jumlah Eksemplar:</span>
+                            <span class="font-semibold text-slate-800">{{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }} eksemplar</span>
                         </div>
                     </div>
 

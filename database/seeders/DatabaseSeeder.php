@@ -19,23 +19,24 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. DDC Categories
+        // 1. DDC Categories (Sesuai Papan Klasifikasi DDC Perpustakaan SMAN 24 Bandung)
         $categoriesData = [
-            ['code' => '000', 'name' => 'Karya Umum & Komputer'],
-            ['code' => '100', 'name' => 'Filsafat & Psikologi'],
-            ['code' => '200', 'name' => 'Agama & Kepercayaan'],
-            ['code' => '300', 'name' => 'Ilmu Sosial & Pendidikan'],
-            ['code' => '400', 'name' => 'Bahasa & Linguistik'],
-            ['code' => '500', 'name' => 'Sains Murni & Matematika'],
-            ['code' => '600', 'name' => 'Teknologi & Ilmu Terapan'],
-            ['code' => '700', 'name' => 'Kesenian & Rekreasi'],
-            ['code' => '800', 'name' => 'Sastra & Fiksi'],
-            ['code' => '900', 'name' => 'Sejarah & Geografi'],
+            ['code' => '000', 'name' => 'Karya Umum'],
+            ['code' => '100', 'name' => 'Filsafat dan Psikologi'],
+            ['code' => '200', 'name' => 'Agama'],
+            ['code' => '300', 'name' => 'Ilmu-ilmu Sosial'],
+            ['code' => '400', 'name' => 'Bahasa'],
+            ['code' => '500', 'name' => 'Ilmu-ilmu Murni (Pasti/Alam)'],
+            ['code' => '600', 'name' => 'Ilmu-ilmu Terapan'],
+            ['code' => '700', 'name' => 'Kesenian, Hiburan'],
+            ['code' => '800', 'name' => 'Kesusastraan'],
+            ['code' => '900', 'name' => 'Geografi dan Sejarah Umum'],
+            ['code' => 'BP', 'name' => 'Buku Pelajaran / Bahan Ajar', 'is_bulk_loanable' => true],
         ];
 
         $categories = [];
         foreach ($categoriesData as $cat) {
-            $categories[$cat['code']] = Category::firstOrCreate(['code' => $cat['code']], $cat);
+            $categories[$cat['code']] = Category::updateOrCreate(['code' => $cat['code']], $cat);
         }
 
         // 2. Default Librarian Account

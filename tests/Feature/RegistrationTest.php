@@ -25,6 +25,8 @@ test('new student can register with email and valid data', function () {
     $response = $this->post('/register', [
         'name' => 'Budi Santoso',
         'nis_nip' => '2024109',
+        'kelas' => 'X-1',
+        'angkatan' => '2024',
         'email' => 'budi.santoso@gmail.com',
         'phone' => '081234567890',
         'password' => 'password123',

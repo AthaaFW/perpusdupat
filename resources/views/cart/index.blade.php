@@ -57,7 +57,11 @@
             </div>
         @endif
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        @php
+            $allBulkLoanable = $books->every(fn ($b) => $b->isBulkLoanable());
+        @endphp
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden"
+             x-data="{ loanType: '{{ old('loan_type', 'reguler') }}' }">
             <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
                 <span class="font-semibold text-slate-700">Daftar Buku Terpilih ({{ $books->count() }} dari batas maksimal {{ $max }} judul buku dalam sekali pengajuan)</span>
                 <form method="POST" action="{{ route('cart.clear') }}" onsubmit="return confirm('Kosongkan seluruh buku dari keranjang?');">
@@ -79,7 +83,7 @@
                                 <h4 class="font-bold text-xs sm:text-sm text-slate-900 truncate">{{ $book->title }}</h4>
                                 <div class="text-[11px] text-slate-500 truncate">{{ $book->author }}</div>
                                 <div class="text-[10px] font-mono text-slate-400 mt-0.5">
-                                    ISBN: {{ $book->isbn }} &bull; Rak: <span class="font-semibold text-blue-700">{{ $book->rack_location }}</span> &bull; Stok: <span class="text-emerald-700 font-semibold">{{ $book->available_stock }}</span>
+                                    ISBN: {{ $book->isbn }} &bull; Stok: <span class="text-emerald-700 font-semibold">{{ $book->available_stock }}</span>
                                 </div>
                             </div>
                         </div>
@@ -99,6 +103,48 @@
             <div class="p-4 bg-slate-50/70 border-t border-slate-200">
                 <form method="POST" action="{{ route('loans.store') }}" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="loan_type" :value="loanType">
+
+                    @if ($allBulkLoanable)
+                        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-bold text-amber-900">Mode Peminjaman Buku Pelajaran</div>
+                                    <div class="text-[11px] text-amber-800/80">Semua buku di keranjang termasuk kategori Buku Pelajaran sehingga dapat dipinjam per kelas (Ketua Kelas).</div>
+                                </div>
+                                <div class="inline-flex rounded-lg border border-amber-300 bg-white p-0.5 shrink-0">
+                                    <button type="button" @click="loanType = 'reguler'"
+                                            :class="loanType === 'reguler' ? 'bg-[#1a4f8b] text-white' : 'text-slate-600'"
+                                            class="px-3 py-1 rounded-md text-[11px] font-semibold transition">
+                                        Pribadi (1 eks)
+                                    </button>
+                                    <button type="button" @click="loanType = 'kelas'"
+                                            :class="loanType === 'kelas' ? 'bg-amber-600 text-white' : 'text-slate-600'"
+                                            class="px-3 py-1 rounded-md text-[11px] font-semibold transition">
+                                        Per Kelas
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div x-show="loanType === 'kelas'" x-cloak class="space-y-3 pt-2 border-t border-amber-200/70">
+                                <div>
+                                    <label class="block text-xs font-semibold text-amber-900 mb-1">Nama Kelas <span class="text-rose-500">*</span></label>
+                                    <input type="text" name="class_name" value="{{ old('class_name', auth()->user()->kelas) }}" placeholder="Contoh: XI IPA 2"
+                                           class="w-full px-3 py-2 border border-amber-200 bg-white rounded-xl text-xs focus:border-[#1a4f8b] outline-none">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="block text-xs font-semibold text-amber-900">Jumlah Eksemplar per Buku</label>
+                                    @foreach ($books as $book)
+                                        <div class="flex items-center justify-between gap-3 bg-white px-3 py-2 rounded-xl border border-amber-200/80">
+                                            <span class="text-xs font-medium text-slate-800 truncate">{{ $book->title }} <span class="text-[10px] text-slate-400">(Stok: {{ $book->available_stock }})</span></span>
+                                            <input type="number" name="quantities[{{ $book->id }}]" min="1" max="{{ $book->available_stock }}" value="{{ old('quantities.'.$book->id, 1) }}"
+                                                   class="w-20 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-mono text-center focus:border-[#1a4f8b] outline-none">
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endif
 
                     @if (auth()->user()->isPustakawan())
                         <div>

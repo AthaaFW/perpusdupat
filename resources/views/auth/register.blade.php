@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar Akun Siswa - Perpus Dupat | SMA Negeri 24 Bandung</title>
+    <title>Daftar Akun Siswa - 24 Library | SMA Negeri 24 Bandung</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -89,7 +89,7 @@
 
             <!-- Clean Bottom Footer -->
             <div class="relative z-10 pt-4 border-t border-white/15 text-[11px] text-blue-100/70 flex items-center justify-between">
-                <span>&copy; {{ date('Y') }} Perpus Dupat. All rights reserved.</span>
+                <span>&copy; {{ date('Y') }} 24 Library. All rights reserved.</span>
             </div>
         </div>
 
@@ -178,6 +178,57 @@
                                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition-all duration-200 bg-slate-50/60 hover:bg-white focus:bg-white @error('phone') border-rose-400 ring-2 ring-rose-100 @enderror">
                             </div>
                             @error('phone')
+                                <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <!-- Grid Kelas & Angkatan -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Kelas -->
+                        <div>
+                            <label for="kelas" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Kelas <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative input-interactive rounded-xl group">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#1a4f8b] transition-all duration-200">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                    </svg>
+                                </div>
+                                <input type="text"
+                                       name="kelas"
+                                       id="kelas"
+                                       value="{{ old('kelas') }}"
+                                       required
+                                       placeholder="Contoh: X-1 / XI IPA 2"
+                                       class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition-all duration-200 bg-slate-50/60 hover:bg-white focus:bg-white @error('kelas') border-rose-400 ring-2 ring-rose-100 @enderror">
+                            </div>
+                            @error('kelas')
+                                <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <!-- Angkatan / Tahun Masuk -->
+                        <div>
+                            <label for="angkatan" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Tahun Masuk / Angkatan <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative input-interactive rounded-xl group">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#1a4f8b] transition-all duration-200">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <input type="text"
+                                       name="angkatan"
+                                       id="angkatan"
+                                       value="{{ old('angkatan', date('Y')) }}"
+                                       required
+                                       placeholder="Contoh: {{ date('Y') }}"
+                                       class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 font-mono placeholder:font-sans placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition-all duration-200 bg-slate-50/60 hover:bg-white focus:bg-white @error('angkatan') border-rose-400 ring-2 ring-rose-100 @enderror">
+                            </div>
+                            @error('angkatan')
                                 <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                             @enderror
                         </div>

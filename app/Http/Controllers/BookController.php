@@ -29,7 +29,7 @@ class BookController extends Controller
         $categoryId = $request->query('category_id');
         $availability = $request->query('availability');
 
-        $query = Book::with('category:id,name,code')
+        $query = Book::with('category:id,name,code,is_bulk_loanable')
             ->search($search);
 
         if ($categoryId) {
@@ -56,7 +56,7 @@ class BookController extends Controller
             ]);
         }
 
-        $categories = Category::orderBy('name')->get(['id', 'name', 'code']);
+        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'is_bulk_loanable']);
 
         return view('books.index', compact('books', 'categories', 'search', 'categoryId', 'availability'));
     }
@@ -68,7 +68,7 @@ class BookController extends Controller
     {
         Gate::authorize('create', Book::class);
 
-        $categories = Category::orderBy('name')->get(['id', 'name', 'code']);
+        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'is_bulk_loanable']);
 
         return view('books.create', compact('categories'));
     }
@@ -99,7 +99,7 @@ class BookController extends Controller
     {
         Gate::authorize('update', $book);
 
-        $categories = Category::orderBy('name')->get(['id', 'name', 'code']);
+        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'is_bulk_loanable']);
 
         return view('books.edit', compact('book', 'categories'));
     }

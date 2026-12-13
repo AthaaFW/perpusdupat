@@ -8,9 +8,11 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class KioskController extends Controller
@@ -117,5 +119,51 @@ class KioskController extends Controller
                 'total_today' => $todayVisitsCount,
             ],
         ]);
+    }
+
+    /**
+     * Self-registration endpoint for new students directly from the Kiosk station.
+     */
+    public function registerStudent(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nis_nip' => ['required', 'string', 'max:30', 'unique:users,nis_nip'],
+            'kelas' => ['required', 'string', 'max:30'],
+            'angkatan' => ['required', 'string', 'max:10'],
+            'email' => ['nullable', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'nis_nip.required' => 'NIS wajib diisi.',
+            'nis_nip.unique' => 'NIS ini sudah terdaftar di sistem.',
+            'kelas.required' => 'Kelas wajib diisi.',
+            'angkatan.required' => 'Tahun angkatan wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email ini sudah terdaftar.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        $student = User::create([
+            'name' => trim($validated['name']),
+            'nis_nip' => trim($validated['nis_nip']),
+            'kelas' => trim($validated['kelas']),
+            'angkatan' => trim($validated['angkatan']),
+            'email' => ! empty($validated['email']) ? Str::lower(trim($validated['email'])) : null,
+            'phone' => ! empty($validated['phone']) ? trim($validated['phone']) : null,
+            'password' => Hash::make($validated['password']),
+            'role' => 'murid',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Akun siswa {$student->name} berhasil didaftarkan! Silakan langsung lakukan presensi.",
+            'data' => [
+                'nis' => $student->nis_nip,
+                'name' => $student->name,
+            ],
+        ], 201);
     }
 }

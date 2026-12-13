@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -12,7 +13,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -26,6 +27,9 @@ class User extends Authenticatable
         'password',
         'role',
         'phone',
+        'kelas',
+        'angkatan',
+        'status',
     ];
 
     /**
@@ -65,6 +69,14 @@ class User extends Authenticatable
     public function isMurid(): bool
     {
         return $this->role === 'murid';
+    }
+
+    /**
+     * Check if student account is marked as graduated (lulus/alumni).
+     */
+    public function isLulus(): bool
+    {
+        return $this->role === 'murid' && $this->status === 'lulus';
     }
 
     /**

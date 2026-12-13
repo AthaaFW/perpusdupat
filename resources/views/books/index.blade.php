@@ -11,6 +11,9 @@
     selectedBook: null,
     isSubmittingLoan: false,
     confirmedTerms: false,
+    isClassLoan: false,
+    className: '{{ addslashes(auth()->user()->kelas ?? '') }}',
+    loanQty: 1,
 
     cartIds: {{ \Illuminate\Support\Js::from(array_map('intval', array_values(session('loan_cart', [])))) }},
     cartMax: {{ \App\Http\Controllers\CartController::MAX_ITEMS }},
@@ -24,6 +27,9 @@
         if (!book) return;
         this.selectedBook = book;
         this.confirmedTerms = false;
+        this.isClassLoan = false;
+        this.className = '{{ addslashes(auth()->user()->kelas ?? '') }}';
+        this.loanQty = 1;
         this.detailModal = true;
     },
 
@@ -70,7 +76,20 @@
 
     submitLoan() {
         if (!this.selectedBook) return;
+        if (this.isClassLoan && !this.className.trim()) {
+            Alpine.store('toast').notify('Harap isi nama kelas untuk peminjaman per kelas.', 'warning');
+            return;
+        }
         this.isSubmittingLoan = true;
+
+        const payload = {
+            book_ids: [this.selectedBook.id],
+            loan_type: this.isClassLoan ? 'kelas' : 'reguler'
+        };
+        if (this.isClassLoan) {
+            payload.class_name = this.className.trim();
+            payload.quantities = { [this.selectedBook.id]: Math.max(1, parseInt(this.loanQty || 1, 10)) };
+        }
 
         fetch('{{ route('loans.store') }}', {
             method: 'POST',
@@ -80,9 +99,7 @@
                 'Accept': 'application/json',
                 'X-Alpine-Request': 'true'
             },
-            body: JSON.stringify({
-                book_ids: [this.selectedBook.id]
-            })
+            body: JSON.stringify(payload)
         })
         .then(res => res.json())
         .then(data => {
@@ -251,7 +268,6 @@
                                 </p>
                             @endif
                             <div class="pt-1 text-[11px] text-gray-500 space-y-0.5">
-                                <div class="truncate">Rak: <span class="font-semibold text-gray-800">{{ $book->rack_location }}</span></div>
                                 <div class="font-mono text-[10px] text-gray-400">ISBN: {{ $book->isbn }}</div>
                             </div>
                         </div>
@@ -299,7 +315,11 @@
                                 </button>
                             </form>
                         @else
-                            @if($book->available_stock > 0)
+                            @if(auth()->user()->isLulus())
+                                <button type="button" @click="openBookDetail({{ json_encode($book) }})" class="btn-press flex-1 sm:flex-initial text-center px-3 py-1.5 rounded-lg bg-[#1a4f8b] hover:bg-[#153e75] text-white font-medium text-xs shadow-2xs transition active:scale-[0.98]">
+                                    Lihat Detail
+                                </button>
+                            @elseif($book->available_stock > 0)
                                 <button type="button"
                                         x-show="!$store.cart.has({{ $book->id }})"
                                         @click="$store.cart.add({{ json_encode($book) }})"
@@ -399,7 +419,7 @@
         <div @click.outside="detailModal = false" 
              class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
             <template x-if="selectedBook">
-                <div class="flex flex-col h-full">
+                <div class="flex flex-col max-h-[90vh] min-h-0">
                     <!-- Modal Header (Compact) -->
                     <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80 shrink-0">
                         <div class="flex items-center gap-2">
@@ -414,7 +434,7 @@
                     </div>
 
                     <!-- Modal Body (Scrollable, Tight Padding) -->
-                    <div class="p-4 overflow-y-auto space-y-3.5 text-xs">
+                    <div class="p-4 overflow-y-auto flex-1 min-h-0 space-y-3.5 text-xs">
                         <div class="flex gap-3.5 items-start">
                             <!-- Cover Thumbnail -->
                             <div class="w-16 sm:w-20 aspect-[2/3] rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0 shadow-xs">
@@ -443,12 +463,8 @@
                             </div>
                         </div>
 
-                        <!-- Location & Inventory Badge Grid -->
-                        <div class="grid grid-cols-2 gap-2 text-[11px]">
-                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
-                                <div class="text-slate-400 text-[10px]">Lokasi Rak</div>
-                                <div class="font-bold text-[#1a4f8b] mt-0.5" x-text="selectedBook.rack_location || '-'"></div>
-                            </div>
+                        <!-- Inventory Badge -->
+                        <div class="grid grid-cols-1 gap-2 text-[11px]">
                             <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
                                 <div class="text-slate-400 text-[10px]">Status Stok</div>
                                 <div class="font-bold mt-0.5" 
@@ -487,12 +503,40 @@
                             </div>
 
                             <template x-if="selectedBook.available_stock > 0">
-                                <label class="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none hover:bg-blue-50/50 transition">
-                                    <input type="checkbox" x-model="confirmedTerms" class="mt-0.5 w-3.5 h-3.5 rounded text-[#1a4f8b] border-slate-300 focus:ring-[#1a4f8b]">
-                                    <span class="text-slate-700 text-[10px] leading-relaxed">
-                                        Saya bersedia mengambil buku fisik di loket sirkulasi tepat waktu.
-                                    </span>
-                                </label>
+                                <div class="space-y-2.5">
+                                    <!-- Opsi Peminjaman Per Kelas (Hanya untuk Kategori Buku Pelajaran / Bulk Loanable) -->
+                                    <template x-if="selectedBook.category && selectedBook.category.is_bulk_loanable">
+                                        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                                            <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                                                <div>
+                                                    <div class="text-xs font-bold text-amber-900">Pinjam Per Kelas (Ketua Kelas)</div>
+                                                    <div class="text-[10px] text-amber-800/80">Khusus Buku Pelajaran / Bahan Ajar untuk 1 kelas sekaligus (tetap di-ACC pustakawan).</div>
+                                                </div>
+                                                <input type="checkbox" x-model="isClassLoan" class="w-4 h-4 rounded text-[#1a4f8b] border-amber-300 focus:ring-[#1a4f8b]">
+                                            </label>
+
+                                            <div x-show="isClassLoan" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-amber-200/70">
+                                                <div>
+                                                    <label class="block text-[10px] font-semibold text-amber-900 mb-1">Nama Kelas <span class="text-rose-500">*</span></label>
+                                                    <input type="text" x-model="className" placeholder="Contoh: XI IPA 2"
+                                                           class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs text-slate-900 focus:border-[#1a4f8b] outline-none">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-[10px] font-semibold text-amber-900 mb-1">Jumlah Eksemplar <span class="text-rose-500">*</span></label>
+                                                    <input type="number" x-model="loanQty" min="1" :max="selectedBook.available_stock"
+                                                           class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-mono text-slate-900 focus:border-[#1a4f8b] outline-none">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <label class="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none hover:bg-blue-50/50 transition">
+                                        <input type="checkbox" x-model="confirmedTerms" class="mt-0.5 w-3.5 h-3.5 rounded text-[#1a4f8b] border-slate-300 focus:ring-[#1a4f8b]">
+                                        <span class="text-slate-700 text-[10px] leading-relaxed">
+                                            Saya bersedia mengambil buku fisik di loket sirkulasi tepat waktu.
+                                        </span>
+                                    </label>
+                                </div>
                             </template>
                         @endif
                     </div>
@@ -514,6 +558,10 @@
                                     </svg>
                                     <span>Edit Buku</span>
                                 </a>
+                            @elseif(auth()->user()->isLulus())
+                                <span class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-medium text-[11px]">
+                                    Mode Alumni (Hanya Lihat)
+                                </span>
                             @else
                                 <template x-if="selectedBook.available_stock > 0">
                                     <button type="button" 

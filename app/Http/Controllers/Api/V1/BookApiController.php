@@ -12,6 +12,37 @@ use Illuminate\Support\Facades\DB;
 class BookApiController extends Controller
 {
     /**
+     * Check whether an ISBN already exists in the library catalog.
+     */
+    public function checkIsbn(string $isbn): JsonResponse
+    {
+        $cleanIsbn = preg_replace('/[^0-9Xx]/', '', trim($isbn));
+        $book = Book::where('isbn', $cleanIsbn)->first();
+
+        if (! $book) {
+            return response()->json(['exists' => false]);
+        }
+
+        return response()->json([
+            'exists' => true,
+            'book' => [
+                'id' => $book->id,
+                'isbn' => $book->isbn,
+                'title' => $book->title,
+                'author' => $book->author,
+                'publisher' => $book->publisher,
+                'publication_year' => $book->publication_year,
+                'jumlah_halaman' => $book->jumlah_halaman,
+                'sinopsis' => $book->sinopsis,
+                'cover_url' => $book->cover_url,
+                'total_stock' => $book->total_stock,
+                'available_stock' => $book->available_stock,
+                'category_id' => $book->category_id,
+            ],
+        ]);
+    }
+
+    /**
      * Process scanned ISBN payload from Mobile App Scanner node.
      *
      * Behavior:

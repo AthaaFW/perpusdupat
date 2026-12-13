@@ -99,3 +99,34 @@ test('scanner node increments stock when isbn already exists', function () {
     expect($book->total_stock)->toBe($initialTotalStock + 3);
     expect($book->available_stock)->toBe($initialAvailableStock + 3);
 });
+
+
+test('check-isbn endpoint reports existing book stock and non-existing isbn', function () {
+    $librarian = User::factory()->create(['nis_nip' => 'LIB001', 'role' => 'pustakawan']);
+    Sanctum::actingAs($librarian);
+
+    $category = Category::create(['code' => '800', 'name' => 'Sastra']);
+    $book = Book::create([
+        'category_id' => $category->id,
+        'isbn' => '9781234567000',
+        'title' => 'Buku Cek Stok',
+        'total_stock' => 12,
+        'available_stock' => 9,
+    ]);
+
+    $this->getJson('/api/v1/books/check-isbn/9781234567000')
+        ->assertStatus(200)
+        ->assertJson([
+            'exists' => true,
+            'book' => [
+                'isbn' => '9781234567000',
+                'title' => 'Buku Cek Stok',
+                'total_stock' => 12,
+                'available_stock' => 9,
+            ],
+        ]);
+
+    $this->getJson('/api/v1/books/check-isbn/9780000000000')
+        ->assertStatus(200)
+        ->assertJson(['exists' => false]);
+});

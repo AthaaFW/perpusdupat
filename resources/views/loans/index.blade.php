@@ -244,10 +244,15 @@
                                 </a>
                             </td>
                             <td class="py-3.5 px-4 max-w-xs">
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-blue-50 text-[#1a4f8b] border border-blue-100 shrink-0">
-                                        {{ $receipt->loans->count() }} buku
+                                        {{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }} eks
                                     </span>
+                                    @if($receipt->isClassLoan())
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                                            Kelas {{ $receipt->class_name }}
+                                        </span>
+                                    @endif
                                     <span class="font-medium text-slate-900 truncate" title="{{ $titles->join(', ') }}">
                                         {{ $titles->first() ?? '-' }}@if($titles->count() > 1) <span class="text-slate-400 font-normal">+{{ $titles->count() - 1 }} lainnya</span>@endif
                                     </span>
@@ -310,7 +315,7 @@
                                     @if(auth()->user()->isPustakawan())
                                         @if($isPending)
                                             <button type="button" 
-                                                    @click="openApproveModal('{{ route('loan-receipts.approve', $receipt) }}', '{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}', '{{ addslashes($receipt->user?->name ?? 'Siswa') }}', {{ $receipt->loans->count() }})"
+                                                    @click="openApproveModal('{{ route('loan-receipts.approve', $receipt) }}', '{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}', '{{ addslashes($receipt->user?->name ?? 'Siswa') }}', {{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }})"
                                                     class="btn-press px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-slate-700 text-xs font-semibold transition active:scale-[0.98] shadow-2xs text-center">
                                                 Setujui
                                             </button>
@@ -329,13 +334,13 @@
                                     @elseif(auth()->user()->isMurid())
                                         @if($isPending)
                                             <button type="button" 
-                                                    @click="openCancelModal('{{ route('loan-receipts.cancel', $receipt) }}', '{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}', {{ $receipt->loans->count() }})"
+                                                    @click="openCancelModal('{{ route('loan-receipts.cancel', $receipt) }}', '{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}', {{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }})"
                                                     class="btn-press px-2.5 py-1 rounded-lg bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold transition active:scale-[0.98] shadow-2xs text-center">
                                                 Batalkan
                                             </button>
                                         @elseif($receipt->canBeExtended())
                                             <button type="button" 
-                                                    @click="openExtendModal('{{ route('loan-receipts.extend', $receipt) }}', '{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}', '{{ $receipt->due_date ? $receipt->due_date->translatedFormat('d F Y') : '-' }}', {{ $receipt->loans->count() }})"
+                                                    @click="openExtendModal('{{ route('loan-receipts.extend', $receipt) }}', '{{ $receipt->receipt_number ?? '#'.str_pad($receipt->id, 5, '0', STR_PAD_LEFT) }}', '{{ $receipt->due_date ? $receipt->due_date->translatedFormat('d F Y') : '-' }}', {{ $receipt->loans->sum('quantity') ?: $receipt->loans->count() }})"
                                                     class="btn-press px-2.5 py-1 rounded-lg bg-white border border-[#1a4f8b]/30 hover:bg-[#1a4f8b] hover:text-white text-[#1a4f8b] text-xs font-semibold transition active:scale-[0.98] shadow-2xs text-center">
                                                 Perpanjang
                                             </button>
