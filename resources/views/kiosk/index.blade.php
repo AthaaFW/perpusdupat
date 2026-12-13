@@ -17,7 +17,16 @@
         email: '',
         password: '',
         showPassword: false,
-        purpose: 'Presensi',
+        purpose: 'Membaca Buku / Referensi',
+        purposeOpen: false,
+        purposeOptions: [
+            { value: 'Membaca Buku / Referensi', label: 'Membaca Buku / Referensi', desc: 'Baca di area perpustakaan' },
+            { value: 'Meminjam / Mengembalikan Buku', label: 'Meminjam / Mengembalikan Buku', desc: 'Buka katalog peminjaman langsung' },
+            { value: 'Mengerjakan Tugas', label: 'Mengerjakan Tugas', desc: 'Belajar mandiri / tugas sekolah' },
+            { value: 'Diskusi Belajar Kelompok', label: 'Diskusi Belajar Kelompok', desc: 'Diskusi bersama teman' },
+            { value: 'Lainnya', label: 'Lainnya', desc: 'Tuliskan keperluan khusus Anda' }
+        ],
+        otherPurpose: '',
         isLoading: false,
         totalToday: {{ $visitCountToday }},
         recentVisits: {{ json_encode($todayVisits->map(function($v) {
@@ -90,6 +99,14 @@
                 return;
             }
 
+            if (this.purpose === 'Lainnya' && !this.otherPurpose.trim()) {
+                Alpine.store('toast').notify('Harap isi keperluan kunjungan lainnya.', 'warning');
+                this.$nextTick(() => {
+                    this.$refs.otherPurposeInput?.focus();
+                });
+                return;
+            }
+
             this.isLoading = true;
 
             fetch('{{ route('kiosk.check-in') }}', {
@@ -103,7 +120,8 @@
                     login: this.email.trim(),
                     email: this.email.trim(),
                     password: this.password,
-                    purpose: this.purpose
+                    purpose: this.purpose,
+                    other_purpose: this.purpose === 'Lainnya' ? this.otherPurpose.trim() : null
                 })
             })
             .then(res => res.json())
@@ -324,43 +342,67 @@
                     </div>
                 </div>
 
-                <!-- Purpose Selector (2 Pilihan) -->
+                <!-- Purpose Selector (Custom Dropdown) -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                         Tujuan Kunjungan
                     </label>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="relative" @click.outside="purposeOpen = false" @keydown.escape.window="purposeOpen = false">
                         <button type="button"
-                                @click="setPurpose('Presensi')"
-                                :class="purpose === 'Presensi' ? 'border-[#1a4f8b] bg-blue-50/80 ring-2 ring-[#1a4f8b]/20 text-[#1a4f8b]' : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-white'"
-                                class="p-3 rounded-xl border text-left transition flex items-center justify-between group active:scale-[0.98]">
-                            <div>
-                                <div class="text-xs font-bold leading-tight">Presensi Kehadiran</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">Baca di perpustakaan</div>
+                                @click="purposeOpen = !purposeOpen"
+                                :class="purposeOpen ? 'ring-2 ring-[#1a4f8b]/20 border-[#1a4f8b] bg-white' : 'border-slate-200 bg-slate-50/70 hover:bg-white'"
+                                class="w-full pl-10 pr-10 py-3 rounded-xl border text-left transition flex items-center justify-between outline-none">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4f8b]">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                                </svg>
                             </div>
-                            <div class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
-                                 :class="purpose === 'Presensi' ? 'border-[#1a4f8b] bg-[#1a4f8b] text-white' : 'border-slate-300'">
-                                <svg x-show="purpose === 'Presensi'" class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                            <span class="text-sm font-medium text-slate-900 truncate" x-text="purpose"></span>
+                            <div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="purposeOpen ? 'rotate-180 text-[#1a4f8b]' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                                 </svg>
                             </div>
                         </button>
 
-                        <button type="button"
-                                @click="setPurpose('Pinjam Buku')"
-                                :class="purpose === 'Pinjam Buku' ? 'border-[#1a4f8b] bg-blue-50/80 ring-2 ring-[#1a4f8b]/20 text-[#1a4f8b]' : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-white'"
-                                class="p-3 rounded-xl border text-left transition flex items-center justify-between group active:scale-[0.98]">
-                            <div>
-                                <div class="text-xs font-bold leading-tight">Pinjam Buku</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">Buka katalog langsung</div>
-                            </div>
-                            <div class="w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
-                                 :class="purpose === 'Pinjam Buku' ? 'border-[#1a4f8b] bg-[#1a4f8b] text-white' : 'border-slate-300'">
-                                <svg x-show="purpose === 'Pinjam Buku'" class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                                </svg>
-                            </div>
-                        </button>
+                        <div x-cloak
+                             x-show="purposeOpen"
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
+                             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                             x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
+                             class="absolute left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 py-1.5 z-40 overflow-hidden">
+                            <template x-for="opt in purposeOptions" :key="opt.value">
+                                <button type="button"
+                                        @click="purpose = opt.value; purposeOpen = false; if (opt.value === 'Lainnya') { $nextTick(() => $refs.otherPurposeInput?.focus()); } else { otherPurpose = ''; }"
+                                        :class="purpose === opt.value ? 'bg-blue-50/90 text-[#1a4f8b]' : 'text-slate-700 hover:bg-slate-50'"
+                                        class="w-full px-4 py-2.5 text-left flex items-center justify-between gap-3 transition">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold leading-tight" x-text="opt.label"></div>
+                                        <div class="text-[10px] mt-0.5" :class="purpose === opt.value ? 'text-[#1a4f8b]/75' : 'text-slate-400'" x-text="opt.desc"></div>
+                                    </div>
+                                    <svg x-show="purpose === opt.value" class="w-4 h-4 text-[#1a4f8b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div x-cloak x-show="purpose === 'Lainnya'" x-transition class="mt-3">
+                        <label for="kiosk-other-purpose" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                            Keperluan Lainnya <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text"
+                               id="kiosk-other-purpose"
+                               x-ref="otherPurposeInput"
+                               x-model="otherPurpose"
+                               :required="purpose === 'Lainnya'"
+                               maxlength="80"
+                               placeholder="Tuliskan keperluan kunjungan Anda..."
+                               class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition bg-slate-50/70 hover:bg-white focus:bg-white">
                     </div>
                 </div>
 

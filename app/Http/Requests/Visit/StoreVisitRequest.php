@@ -26,6 +26,7 @@ class StoreVisitRequest extends FormRequest
         return [
             'nis_nip' => ['nullable', 'string', 'exists:users,nis_nip'],
             'purpose' => ['required', 'string', 'max:50'],
+            'other_purpose' => ['required_if:purpose,Lainnya', 'nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -38,6 +39,7 @@ class StoreVisitRequest extends FormRequest
         return [
             'nis_nip' => 'NIS / NIP Siswa',
             'purpose' => 'Tujuan Kunjungan',
+            'other_purpose' => 'Keperluan Lainnya',
             'notes' => 'Catatan',
         ];
     }
