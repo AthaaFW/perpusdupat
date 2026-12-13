@@ -5,8 +5,22 @@
     checkinModal: false,
     nis: '',
     purpose: 'Membaca',
+    purposeOpen: false,
+    purposeOptions: [
+        { value: 'Membaca', label: 'Membaca Buku / Referensi' },
+        { value: 'Meminjam', label: 'Meminjam / Mengembalikan Buku' },
+        { value: 'Tugas', label: 'Mengerjakan Tugas' },
+        { value: 'Diskusi', label: 'Diskusi Belajar Kelompok' },
+        { value: 'Lainnya', label: 'Lainnya' }
+    ],
+    otherPurpose: '',
     notes: '',
     submitVisit() {
+        if (this.purpose === 'Lainnya' && !this.otherPurpose.trim()) {
+            Alpine.store('toast').notify('Harap isi keperluan kunjungan lainnya.', 'warning');
+            return;
+        }
+
         fetch('{{ route('visits.store') }}', {
             method: 'POST',
             headers: {
@@ -18,6 +32,7 @@
             body: JSON.stringify({
                 nis_nip: this.nis,
                 purpose: this.purpose,
+                other_purpose: this.purpose === 'Lainnya' ? this.otherPurpose.trim() : null,
                 notes: this.notes
             })
         })
@@ -254,7 +269,7 @@
     @if(auth()->user()->isPustakawan())
         <!-- Manual Visit Check-in Modal -->
         <div x-cloak x-show="checkinModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-            <div @click.outside="checkinModal = false" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-[#e2e8f0] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div @click.outside="checkinModal = false" class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-[#e2e8f0] space-y-4 overflow-visible">
                 <div class="flex items-center justify-between border-b border-[#e2e8f0] pb-3">
                     <h3 class="font-bold text-gray-900 text-sm">Catat Kunjungan Baru</h3>
                     <button @click="checkinModal = false" class="text-gray-400 hover:text-gray-600 text-lg leading-none">&times;</button>
@@ -268,13 +283,44 @@
 
                     <div>
                         <label class="block text-xs font-medium text-gray-700 mb-1.5">Tujuan Kunjungan</label>
-                        <select x-model="purpose" class="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b]">
-                            <option value="Membaca">Membaca Buku / Referensi</option>
-                            <option value="Meminjam">Meminjam / Mengembalikan Buku</option>
-                            <option value="Tugas">Mengerjakan Tugas</option>
-                            <option value="Diskusi">Diskusi Belajar Kelompok</option>
-                            <option value="Lainnya">Lainnya</option>
-                        </select>
+                        <div class="relative" @click.outside="purposeOpen = false" @keydown.escape.window="purposeOpen = false">
+                            <button type="button"
+                                    @click="purposeOpen = !purposeOpen"
+                                    :class="purposeOpen ? 'ring-2 ring-[#1a4f8b]/20 border-[#1a4f8b]' : 'border-[#e2e8f0] hover:border-slate-300'"
+                                    class="w-full px-3 py-2 rounded-lg border text-xs bg-white text-left flex items-center justify-between gap-2 transition outline-none">
+                                <span class="font-medium text-slate-800 truncate" x-text="(purposeOptions.find(o => o.value === purpose) || {}).label || purpose"></span>
+                                <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200" :class="purposeOpen ? 'rotate-180 text-[#1a4f8b]' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+
+                            <div x-cloak
+                                 x-show="purposeOpen"
+                                 x-transition:enter="transition ease-out duration-150"
+                                 x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
+                                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                 x-transition:leave="transition ease-in duration-100"
+                                 x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                                 x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
+                                 class="absolute left-0 right-0 mt-1.5 bg-white rounded-xl border border-slate-200 shadow-lg shadow-slate-900/10 py-1 z-50 overflow-hidden">
+                                <template x-for="opt in purposeOptions" :key="opt.value">
+                                    <button type="button"
+                                            @click="purpose = opt.value; purposeOpen = false; if (opt.value !== 'Lainnya') { otherPurpose = ''; }"
+                                            :class="purpose === opt.value ? 'bg-blue-50/90 text-[#1a4f8b] font-semibold' : 'text-slate-700 hover:bg-slate-50'"
+                                            class="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition">
+                                        <span class="truncate" x-text="opt.label"></span>
+                                        <svg x-show="purpose === opt.value" class="w-3.5 h-3.5 text-[#1a4f8b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div x-cloak x-show="purpose === 'Lainnya'" x-transition>
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">Keperluan Lainnya <span class="text-rose-500">*</span></label>
+                        <input type="text" x-model="otherPurpose" maxlength="80" placeholder="Tuliskan keperluan kunjungan..." class="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-xs bg-white focus:outline-none focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b]">
                     </div>
 
                     <div>

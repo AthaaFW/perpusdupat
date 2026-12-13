@@ -84,15 +84,33 @@ class VisitController extends Controller
 
         $today = Carbon::today()->toDateString();
 
+        if ($remaining = Visit::cooldownRemainingText($targetUserId)) {
+            $cooldownMessage = "{$visitorName} baru saja melakukan presensi. Silakan coba lagi dalam {$remaining}.";
+
+            if ($request->wantsJson() || $request->header('X-Alpine-Request')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $cooldownMessage,
+                ], 429);
+            }
+
+            return back()->with('error', $cooldownMessage);
+        }
+
         // Check if student already checked in today
         $alreadyVisited = Visit::where('user_id', $targetUserId)
             ->whereDate('visit_date', $today)
             ->exists();
 
+        $purpose = $request->input('purpose', 'Membaca');
+        if ($purpose === 'Lainnya' && $request->filled('other_purpose')) {
+            $purpose = 'Lainnya: '.trim((string) $request->input('other_purpose'));
+        }
+
         $visit = Visit::create([
             'user_id' => $targetUserId,
             'visit_date' => $today,
-            'purpose' => $request->input('purpose', 'Membaca'),
+            'purpose' => $purpose,
             'notes' => $request->input('notes'),
         ]);
 
