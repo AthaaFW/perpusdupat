@@ -137,7 +137,7 @@
                         <div x-show="open" x-transition.origin.top.right class="absolute right-0 mt-2 w-56 rounded-xl bg-white shadow-xl border border-slate-200 py-1.5 text-sm text-slate-700 z-50 divide-y divide-slate-100" style="display: none;">
                             <div class="px-4 py-2.5">
                                 <div class="font-medium text-slate-900 text-xs truncate">{{ auth()->user()->name }}</div>
-                                <div class="text-[11px] text-slate-400 font-mono mt-0.5">NIS/NIP: {{ auth()->user()->nis_nip }}</div>
+                                <div class="text-[11px] text-slate-400 font-mono mt-0.5">NISN/NIP: {{ auth()->user()->nis_nip }}</div>
                                 <span class="inline-flex mt-1.5 items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-[#1a4f8b] border border-blue-200">
                                     {{ strtoupper(auth()->user()->role) }}
                                 </span>

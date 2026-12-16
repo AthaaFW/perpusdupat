@@ -66,7 +66,7 @@
             <input type="text"
                    name="search"
                    value="{{ $search }}"
-                   placeholder="Cari nama siswa, NIS, atau kelas..."
+                   placeholder="Cari nama siswa, NISN, atau kelas..."
                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
         </div>
 
@@ -99,7 +99,7 @@
                 <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px]">
                     <tr>
                         <th class="px-4 py-3 text-left font-semibold">Siswa</th>
-                        <th class="px-4 py-3 text-left font-semibold">NIS</th>
+                        <th class="px-4 py-3 text-left font-semibold">NISN</th>
                         <th class="px-4 py-3 text-left font-semibold">Kelas / Angkatan</th>
                         <th class="px-4 py-3 text-center font-semibold">Pinjaman Aktif</th>
                         <th class="px-4 py-3 text-center font-semibold">Total Kunjungan</th>
@@ -238,7 +238,7 @@
                         x-text="confirmData.mode === 'graduate' ? 'Tandai Siswa Lulus (Alumni)?' : 'Hapus Akun Siswa (Keluar)?'"></h3>
                     <p class="text-xs text-slate-500 mt-1 leading-relaxed">
                         Siswa: <span class="font-semibold text-slate-800" x-text="confirmData.name"></span>
-                        (<span class="font-mono text-slate-700" x-text="'NIS: ' + confirmData.nis"></span>)
+                        (<span class="font-mono text-slate-700" x-text="'NISN: ' + confirmData.nis"></span>)
                     </p>
                     <div class="mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 leading-relaxed"
                          x-text="confirmData.mode === 'graduate'

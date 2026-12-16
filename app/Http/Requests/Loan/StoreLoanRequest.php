@@ -45,7 +45,7 @@ class StoreLoanRequest extends FormRequest
         return [
             'book_id' => 'Buku',
             'user_id' => 'Peminjam',
-            'nis_nip' => 'NIS Siswa',
+            'nis_nip' => 'NISN Siswa',
             'loan_date' => 'Tanggal Pinjam',
             'due_date' => 'Tanggal Jatuh Tempo',
         ];

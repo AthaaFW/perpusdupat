@@ -122,7 +122,7 @@ class LoanController extends Controller
             if ($request->filled('nis_nip')) {
                 $borrower = User::where('nis_nip', trim($request->input('nis_nip')))->first();
                 if (! $borrower) {
-                    return $this->fail($request, 'Siswa dengan NIS tersebut tidak ditemukan.');
+                    return $this->fail($request, 'Siswa dengan NISN tersebut tidak ditemukan.');
                 }
             } elseif ($request->filled('user_id')) {
                 $borrower = User::findOrFail($request->input('user_id'));

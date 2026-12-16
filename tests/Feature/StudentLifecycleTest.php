@@ -15,7 +15,8 @@ test('new student can self-register from registration page', function () {
     $response = $this->post('/register', [
         'name' => 'Siswa Baru',
         'nis_nip' => '2026999',
-        'kelas' => 'X-1',
+        'kelas_tingkat' => 'X',
+        'kelas_huruf' => 'A',
         'angkatan' => '2026',
         'email' => 'siswabaru@example.com',
         'phone' => '08123456789',
@@ -28,7 +29,7 @@ test('new student can self-register from registration page', function () {
     $this->assertDatabaseHas('users', [
         'nis_nip' => '2026999',
         'name' => 'Siswa Baru',
-        'kelas' => 'X-1',
+        'kelas' => 'X-A',
         'angkatan' => '2026',
         'role' => 'murid',
     ]);

@@ -53,7 +53,8 @@ class RegisteredUserController extends Controller
                 'required',
                 'string',
                 'lowercase',
-                'email',
+                'email:rfc',
+                'regex:/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/i',
                 'max:255',
                 'unique:users,email',
             ],
@@ -61,8 +62,8 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'nis_nip.required' => 'Nomor Induk Siswa (NIS) wajib diisi.',
-            'nis_nip.unique' => 'NIS ini sudah terdaftar di sistem.',
+            'nis_nip.required' => 'Nomor Induk Siswa Nasional (NISN) wajib diisi.',
+            'nis_nip.unique' => 'NISN ini sudah terdaftar di sistem.',
             'kelas_tingkat.required' => 'Tingkat kelas wajib dipilih.',
             'kelas_tingkat.in' => 'Tingkat kelas harus X, XI, atau XII.',
             'kelas_huruf.required' => 'Rombel kelas wajib dipilih.',
@@ -70,6 +71,7 @@ class RegisteredUserController extends Controller
             'angkatan.required' => 'Tahun angkatan wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
+            'email.regex' => 'Format email harus lengkap dengan domain (contoh: nama@email.com).',
             'email.unique' => 'Alamat email ini sudah terdaftar.',
             'phone.required' => 'Nomor HP / WhatsApp wajib diisi.',
             'phone.regex' => 'Format nomor HP tidak valid (gunakan nomor Indonesia, misal 081234567890).',
@@ -88,9 +90,16 @@ class RegisteredUserController extends Controller
             'role' => 'murid',
         ]);
 
+        if ($request->input('from') === 'kiosk') {
+            return redirect()->route('kiosk.index')->with(
+                'success',
+                'Pendaftaran berhasil! Akun Anda telah aktif, silakan langsung lakukan presensi atau peminjaman di Kiosk.'
+            );
+        }
+
         return redirect()->route('login')->with(
             'success',
-            'Pendaftaran berhasil! Akun Anda telah aktif, silakan masuk dengan NIS atau Email dan kata sandi Anda.'
+            'Pendaftaran berhasil! Akun Anda telah aktif, silakan masuk dengan NISN atau Email dan kata sandi Anda.'
         );
     }
 }

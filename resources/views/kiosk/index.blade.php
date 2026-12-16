@@ -93,6 +93,13 @@
         init() {
             this.updateClock();
             setInterval(() => this.updateClock(), 1000);
+            @if(session('success'))
+                this.$nextTick(() => {
+                    if (window.Alpine && Alpine.store('toast')) {
+                        Alpine.store('toast').notify(@js(session('success')), 'success');
+                    }
+                });
+            @endif
             this.$nextTick(() => {
                 this.$refs.emailInput.focus();
             });
@@ -179,7 +186,7 @@
 
         submitKioskBorrow() {
             if (!this.borrowLogin.trim() || !this.borrowPassword) {
-                this.borrowError = 'Harap masukkan NIS/Email dan kata sandi siswa.';
+                this.borrowError = 'Harap masukkan NISN/Email dan kata sandi siswa.';
                 return;
             }
 
@@ -245,7 +252,7 @@
 
         submitCheckIn() {
             if (!this.email.trim() || !this.password) {
-                Alpine.store('toast').notify('Harap masukkan email/NIS dan kata sandi akun Anda.', 'warning');
+                Alpine.store('toast').notify('Harap masukkan email/NISN dan kata sandi akun Anda.', 'warning');
                 (this.email.trim() ? this.$refs.passwordInput : this.$refs.emailInput).focus();
                 return;
             }
@@ -462,14 +469,14 @@
         <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
             <div>
                 <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Presensi Mandiri Siswa</h2>
-                <p class="text-xs text-slate-500 mt-1">Masukkan email atau NIS & kata sandi akun untuk mencatat kehadiran secara sah.</p>
+                <p class="text-xs text-slate-500 mt-1">Masukkan email atau NISN & kata sandi akun untuk mencatat kehadiran secara sah.</p>
             </div>
 
             <form @submit.prevent="submitCheckIn()" class="space-y-4">
-                <!-- Email or NIS Input -->
+                <!-- Email or NISN Input -->
                 <div>
                     <label for="kiosk-email" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Email atau NIS Siswa
+                        Email atau NISN Siswa
                     </label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -599,7 +606,7 @@
 
             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
                 <span>Gunakan akun yang sama dengan Portal Siswa.</span>
-                <a href="{{ route('register') }}"
+                <a href="{{ route('register', ['from' => 'kiosk']) }}"
                    class="font-semibold text-[#1a4f8b] hover:text-[#102a54] hover:underline text-left sm:text-right transition">
                     Siswa Baru? Daftar Akun Mandiri &rarr;
                 </a>
@@ -629,7 +636,7 @@
                             </div>
                             <div>
                                 <div class="text-xs font-semibold text-slate-900 truncate" x-text="item.name"></div>
-                                <div class="text-[11px] text-slate-400 font-mono">NIS: <span x-text="item.nis"></span></div>
+                                <div class="text-[11px] text-slate-400 font-mono">NISN: <span x-text="item.nis"></span></div>
                             </div>
                         </div>
 
@@ -803,7 +810,7 @@
                         Peminjaman Mandiri Kiosk
                     </span>
                     <h3 class="text-lg font-bold text-slate-900">Konfirmasi Pinjam Buku</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Masukkan NIS/Email &amp; kata sandi Anda untuk mengajukan pinjaman (tanpa login permanen).</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Masukkan NISN/Email &amp; kata sandi Anda untuk mengajukan pinjaman (tanpa login permanen).</p>
                 </div>
                 <button type="button" @click="closeBorrowModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -868,7 +875,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">NIS atau Email Siswa <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">NISN atau Email Siswa <span class="text-rose-500">*</span></label>
                         <input type="text" x-model="borrowLogin" required placeholder="Contoh: 2024101 atau siswa@email.com"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
                     </div>
@@ -928,7 +935,7 @@
             <!-- Visitor Details Card -->
             <div class="mt-5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-left space-y-2 text-xs">
                 <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-                    <span class="text-slate-500">Nomor Induk Siswa (NIS)</span>
+                    <span class="text-slate-500">Nomor Induk Siswa Nasional (NISN)</span>
                     <span class="font-mono font-semibold text-slate-900" x-text="successStudent?.nis"></span>
                 </div>
                 <div class="flex items-center justify-between pb-2 border-b border-slate-200">
@@ -986,7 +993,7 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">NIS <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">NISN <span class="text-rose-500">*</span></label>
                         <input type="text" x-model="regForm.nis_nip" required placeholder="Contoh: 2026101"
                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
                     </div>

@@ -112,7 +112,7 @@ class KioskController extends Controller
         if ($identifier === '') {
             return response()->json([
                 'success' => false,
-                'message' => 'Email atau NIS wajib diisi.',
+                'message' => 'Email atau NISN wajib diisi.',
             ], 422);
         }
 
@@ -135,7 +135,7 @@ class KioskController extends Controller
         if (! Auth::validate([$fieldType => $userIdentifier, 'password' => $validated['password']])) {
             RateLimiter::hit($throttleKey, 60);
 
-            $errorMessage = $fieldType === 'email' ? 'Email atau kata sandi salah.' : 'NIS atau kata sandi salah.';
+            $errorMessage = $fieldType === 'email' ? 'Email atau kata sandi salah.' : 'NISN atau kata sandi salah.';
 
             return response()->json([
                 'success' => false,
@@ -199,7 +199,7 @@ class KioskController extends Controller
             'quantities' => ['nullable', 'array'],
             'quantities.*' => ['integer', 'min:1', 'max:100'],
         ], [
-            'login.required' => 'Email atau NIS wajib diisi.',
+            'login.required' => 'Email atau NISN wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
             'book_ids.required' => 'Pilih minimal 1 buku untuk dipinjam.',
             'book_ids.min' => 'Pilih minimal 1 buku untuk dipinjam.',
@@ -226,7 +226,7 @@ class KioskController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => $fieldType === 'email' ? 'Email atau kata sandi salah.' : 'NIS atau kata sandi salah.',
+                'message' => $fieldType === 'email' ? 'Email atau kata sandi salah.' : 'NISN atau kata sandi salah.',
             ], 422);
         }
 
@@ -369,8 +369,8 @@ class KioskController extends Controller
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
-            'nis_nip.required' => 'NIS wajib diisi.',
-            'nis_nip.unique' => 'NIS ini sudah terdaftar di sistem.',
+            'nis_nip.required' => 'NISN wajib diisi.',
+            'nis_nip.unique' => 'NISN ini sudah terdaftar di sistem.',
             'kelas.required' => 'Kelas wajib diisi.',
             'angkatan.required' => 'Tahun angkatan wajib diisi.',
             'email.email' => 'Format email tidak valid.',

@@ -148,7 +148,7 @@
 
                     @if (auth()->user()->isPustakawan())
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">NIS Siswa Peminjam <span class="text-rose-500">*</span></label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">NISN Siswa Peminjam <span class="text-rose-500">*</span></label>
                             <input name="nis_nip" value="{{ old('nis_nip') }}" placeholder="Contoh: 2024101" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-mono focus:border-[#1a4f8b] outline-none" required>
                         </div>
                         <div class="grid grid-cols-2 gap-3">

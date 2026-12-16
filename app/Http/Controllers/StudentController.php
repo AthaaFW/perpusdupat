@@ -98,7 +98,7 @@ class StudentController extends Controller
 
         return back()->with(
             'success',
-            "Siswa {$student->name} (NIS: {$student->nis_nip}) ditandai Lulus (Alumni). Akun tetap bisa login untuk melihat katalog/riwayat, tetapi tidak dapat meminjam buku."
+            "Siswa {$student->name} (NISN: {$student->nis_nip}) ditandai Lulus (Alumni). Akun tetap bisa login untuk melihat katalog/riwayat, tetapi tidak dapat meminjam buku."
         );
     }
 
@@ -130,6 +130,7 @@ class StudentController extends Controller
         foreach ($students as $student) {
             if ($student->hasUnfinishedLoans()) {
                 $skippedCount++;
+
                 continue;
             }
 
@@ -188,7 +189,7 @@ class StudentController extends Controller
 
         return back()->with(
             'success',
-            "Akun siswa {$name} (NIS: {$nis}) telah dihapus (Keluar). Siswa tidak dapat login lagi, namun riwayat laporan tetap tersimpan."
+            "Akun siswa {$name} (NISN: {$nis}) telah dihapus (Keluar). Siswa tidak dapat login lagi, namun riwayat laporan tetap tersimpan."
         );
     }
 
@@ -219,6 +220,7 @@ class StudentController extends Controller
         foreach ($students as $student) {
             if ($student->hasUnfinishedLoans()) {
                 $skippedCount++;
+
                 continue;
             }
 

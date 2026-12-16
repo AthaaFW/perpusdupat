@@ -120,7 +120,7 @@ class ExcelReportService
         $sheet->getStyle('A6')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         // Table Header
-        $headers = ['No', 'Tanggal', 'NIS / NIP', 'Nama Pengunjung', 'Peran', 'Tujuan', 'Catatan'];
+        $headers = ['No', 'Tanggal', 'NISN / NIP', 'Nama Pengunjung', 'Peran', 'Tujuan', 'Catatan'];
         $row = 8;
         $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
@@ -311,7 +311,7 @@ class ExcelReportService
         $sheet->getStyle('A6')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
         // Table Header (A - J)
-        $headers = ['No', 'ID Pinjam', 'NIS', 'Nama Peminjam', 'Judul Buku', 'ISBN', 'Tgl Pinjam', 'Jatuh Tempo', 'Tgl Kembali', 'Status'];
+        $headers = ['No', 'ID Pinjam', 'NISN', 'Nama Peminjam', 'Judul Buku', 'ISBN', 'Tgl Pinjam', 'Jatuh Tempo', 'Tgl Kembali', 'Status'];
         $cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
         $row = 8;
 

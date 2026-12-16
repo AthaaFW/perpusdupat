@@ -159,7 +159,7 @@
             <form method="GET" action="{{ route('loans.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[#e2e8f0]">
                 <input type="hidden" name="status" value="{{ $status }}">
                 <div class="lg:col-span-2">
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari no. struk, nama peminjam, NIS, judul buku, atau ISBN..." class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari no. struk, nama peminjam, NISN, judul buku, atau ISBN..." class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
                 </div>
                 <div>
                     <input type="date" name="start_date" value="{{ $startDate }}" placeholder="Dari tanggal pinjam" class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
@@ -261,7 +261,7 @@
                             @if(auth()->user()->isPustakawan())
                                 <td class="py-3.5 px-4">
                                     <div class="font-semibold text-slate-900">{{ $receipt->user?->name ?? '-' }}</div>
-                                    <div class="text-[11px] text-slate-400 font-mono">NIS: {{ $receipt->user?->nis_nip ?? '-' }}</div>
+                                    <div class="text-[11px] text-slate-400 font-mono">NISN: {{ $receipt->user?->nis_nip ?? '-' }}</div>
                                 </td>
                             @endif
                             <td class="py-3.5 px-4 text-center text-slate-600 font-mono text-[11px]">
@@ -503,8 +503,8 @@
                 <form action="{{ route('loans.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIS Siswa Peminjam <span class="text-rose-500">*</span></label>
-                        <input type="text" name="nis_nip" required placeholder="Masukkan NIS siswa (contoh: 2024101)..." class="w-full px-3 py-2 border border-[#e2e8f0] rounded-xl text-xs font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b]">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">NISN Siswa Peminjam <span class="text-rose-500">*</span></label>
+                        <input type="text" name="nis_nip" required placeholder="Masukkan NISN siswa (contoh: 2024101)..." class="w-full px-3 py-2 border border-[#e2e8f0] rounded-xl text-xs font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b]">
                     </div>
 
                     <div>

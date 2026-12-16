@@ -437,7 +437,7 @@
                     <div>
                         <span class="text-[11px] text-blue-200 block font-medium">Sahabat Dupat</span>
                         <h3 class="font-bold text-sm text-white leading-tight truncate">{{ auth()->user()->name }}</h3>
-                        <span class="text-[10px] text-blue-200/80 font-mono">NIS: {{ auth()->user()->nis_nip }}</span>
+                        <span class="text-[10px] text-blue-200/80 font-mono">NISN: {{ auth()->user()->nis_nip }}</span>
                     </div>
                 </div>
 

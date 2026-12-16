@@ -37,7 +37,7 @@ class StoreVisitRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'nis_nip' => 'NIS / NIP Siswa',
+            'nis_nip' => 'NISN / NIP Siswa',
             'purpose' => 'Tujuan Kunjungan',
             'other_purpose' => 'Keperluan Lainnya',
             'notes' => 'Catatan',

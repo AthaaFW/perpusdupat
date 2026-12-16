@@ -98,7 +98,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-700 mb-1.5">Pencarian Siswa</label>
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Nama siswa atau NIS..." class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Nama siswa atau NISN..." class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
                 </div>
                 <div class="flex items-end gap-2">
                     <button type="submit" class="btn-press w-full py-2 px-3.5 rounded-lg bg-[#1a4f8b] hover:bg-[#153e75] text-white font-medium text-xs shadow-2xs transition active:scale-[0.98]">
@@ -194,7 +194,7 @@
                     <tr>
                         <th class="py-3.5 px-4 w-12 text-center">No</th>
                         <th class="py-3.5 px-4">Tanggal & Waktu</th>
-                        <th class="py-3.5 px-4">NIS / NIP</th>
+                        <th class="py-3.5 px-4">NISN / NIP</th>
                         <th class="py-3.5 px-4">Nama Pengunjung</th>
                         <th class="py-3.5 px-4 text-center">Tujuan</th>
                         <th class="py-3.5 px-4">Catatan Kunjungan</th>
@@ -277,7 +277,7 @@
 
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-xs font-medium text-gray-700 mb-1.5">NIS / NIP Siswa <span class="text-rose-500">*</span></label>
+                        <label class="block text-xs font-medium text-gray-700 mb-1.5">NISN / NIP Siswa <span class="text-rose-500">*</span></label>
                         <input type="text" x-model="nis" placeholder="Contoh: 2024101" class="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-xs font-mono bg-white focus:outline-none focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b]">
                     </div>
 

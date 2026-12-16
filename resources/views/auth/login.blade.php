@@ -110,10 +110,10 @@
                 <form method="POST" action="{{ route('login') }}" class="space-y-3.5">
                     @csrf
 
-                    <!-- Identifier Input (NIS / NIP / Email) with Micro-Interaction -->
+                    <!-- Identifier Input (NISN / NIP / Email) with Micro-Interaction -->
                     <div>
                         <label for="login" class="block text-xs font-semibold text-slate-700 mb-1">
-                            NIS / NIP / Email
+                            NISN / NIP / Email
                         </label>
                         <div class="relative input-interactive rounded-xl group">
                             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#1a4f8b] group-focus-within:scale-110 transition-all duration-200">
@@ -193,7 +193,7 @@
                          x-transition:leave-end="opacity-0 -translate-y-2 scale-95"
                          x-cloak
                          class="p-2.5 bg-blue-50/80 border border-blue-200/70 rounded-xl text-[11px] text-blue-950 leading-snug">
-                        Siswa masuk menggunakan <strong>NIS</strong>. Jika lupa kata sandi atau belum memiliki akun, silakan hubungi petugas perpustakaan di ruang baca.
+                        Siswa masuk menggunakan <strong>NISN</strong>. Jika lupa kata sandi atau belum memiliki akun, silakan hubungi petugas perpustakaan di ruang baca.
                     </div>
 
                     <!-- Remember Me -->

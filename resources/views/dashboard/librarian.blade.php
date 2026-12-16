@@ -160,7 +160,7 @@
                         <div class="col-span-1">No</div>
                         <div class="col-span-4">Nama Siswa</div>
                         <div class="col-span-2">Waktu</div>
-                        <div class="col-span-3">NIS</div>
+                        <div class="col-span-3">NISN</div>
                         <div class="col-span-2">Tujuan</div>
                     </div>
 
