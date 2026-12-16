@@ -41,7 +41,7 @@ class DashboardController extends Controller
             ->get();
 
         // Recent loans with eager loaded relations
-        $recentLoans = Loan::with(['user:id,name,nis_nip', 'book:id,title,isbn', 'receipt.loans.book'])
+        $recentLoans = Loan::with(['user:id,name,nis_nip,phone', 'book:id,title,isbn', 'receipt.loans.book'])
             ->latest('id')
             ->take(8)
             ->get();

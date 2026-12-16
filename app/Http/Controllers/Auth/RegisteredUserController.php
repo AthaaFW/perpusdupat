@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -32,6 +33,11 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $tingkat = $request->input('kelas_tingkat');
+        $allowedLetters = $tingkat === 'XI'
+            ? range('A', 'L')
+            : range('A', 'J');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nis_nip' => [
@@ -40,7 +46,8 @@ class RegisteredUserController extends Controller
                 'max:30',
                 'unique:users,nis_nip',
             ],
-            'kelas' => ['required', 'string', 'max:30'],
+            'kelas_tingkat' => ['required', 'string', Rule::in(['X', 'XI', 'XII'])],
+            'kelas_huruf' => ['required', 'string', Rule::in($allowedLetters)],
             'angkatan' => ['required', 'string', 'max:10'],
             'email' => [
                 'required',
@@ -50,17 +57,22 @@ class RegisteredUserController extends Controller
                 'max:255',
                 'unique:users,email',
             ],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'regex:/^(\+?62|0)8[0-9]{8,12}$/'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'nis_nip.required' => 'Nomor Induk Siswa (NIS) wajib diisi.',
             'nis_nip.unique' => 'NIS ini sudah terdaftar di sistem.',
-            'kelas.required' => 'Kelas wajib diisi.',
+            'kelas_tingkat.required' => 'Tingkat kelas wajib dipilih.',
+            'kelas_tingkat.in' => 'Tingkat kelas harus X, XI, atau XII.',
+            'kelas_huruf.required' => 'Rombel kelas wajib dipilih.',
+            'kelas_huruf.in' => 'Rombel kelas tidak valid untuk tingkat yang dipilih.',
             'angkatan.required' => 'Tahun angkatan wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Alamat email ini sudah terdaftar.',
+            'phone.required' => 'Nomor HP / WhatsApp wajib diisi.',
+            'phone.regex' => 'Format nomor HP tidak valid (gunakan nomor Indonesia, misal 081234567890).',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
@@ -68,10 +80,10 @@ class RegisteredUserController extends Controller
         User::create([
             'name' => $validated['name'],
             'nis_nip' => trim($validated['nis_nip']),
-            'kelas' => trim($validated['kelas']),
+            'kelas' => $validated['kelas_tingkat'].'-'.$validated['kelas_huruf'],
             'angkatan' => trim($validated['angkatan']),
             'email' => trim($validated['email']),
-            'phone' => $validated['phone'] ? trim($validated['phone']) : null,
+            'phone' => trim($validated['phone']),
             'password' => Hash::make($validated['password']),
             'role' => 'murid',
         ]);
