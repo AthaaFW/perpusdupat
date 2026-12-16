@@ -261,7 +261,7 @@
                     <span class="text-slate-900 font-semibold">: {{ $receipt->user->name }}</span>
                 </div>
                 <div class="flex">
-                    <span class="w-28 text-slate-500">NIS / NIP</span>
+                    <span class="w-28 text-slate-500">NISN / NIP</span>
                     <span class="text-slate-900 font-medium">: {{ $receipt->user->nis_nip ?? '-' }}</span>
                 </div>
                 <div class="flex">

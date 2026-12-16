@@ -69,11 +69,11 @@ class VisitController extends Controller
                 if ($request->wantsJson()) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'NIS/NIP tidak terdaftar dalam sistem.',
+                        'message' => 'NISN/NIP tidak terdaftar dalam sistem.',
                     ], 422);
                 }
 
-                return back()->with('error', 'NIS/NIP tidak terdaftar dalam sistem.');
+                return back()->with('error', 'NISN/NIP tidak terdaftar dalam sistem.');
             }
             $targetUserId = $foundUser->id;
             $visitorName = $foundUser->name;

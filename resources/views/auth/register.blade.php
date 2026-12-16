@@ -13,6 +13,12 @@
           mounted: false,
           showPassword: false,
           showConfirmPassword: false,
+          emailValue: @js(old('email', '')),
+          get emailInvalid() {
+              const val = this.emailValue.trim();
+              if (!val) return false;
+              return !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(val);
+          },
           kelasTingkat: @js(old('kelas_tingkat', '')),
           kelasHuruf: @js(old('kelas_huruf', '')),
           tingkatOpen: false,
@@ -120,6 +126,9 @@
                 <!-- Registration Form -->
                 <form method="POST" action="{{ route('register') }}" class="space-y-3">
                     @csrf
+                    @if(request('from') === 'kiosk' || old('from') === 'kiosk')
+                        <input type="hidden" name="from" value="kiosk">
+                    @endif
 
                     <!-- Nama Lengkap -->
                     <div>
@@ -146,12 +155,12 @@
                         @enderror
                     </div>
 
-                    <!-- Grid NIS & No. HP -->
+                    <!-- Grid NISN & No. HP -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- NIS -->
+                        <!-- NISN -->
                         <div>
                             <label for="nis_nip" class="block text-xs font-semibold text-slate-700 mb-1">
-                                NIS (Nomor Induk Siswa) <span class="text-rose-500">*</span>
+                                NISN (Nomor Induk Siswa Nasional) <span class="text-rose-500">*</span>
                             </label>
                             <div class="relative input-interactive rounded-xl group">
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#1a4f8b] group-focus-within:scale-110 transition-all duration-200">
@@ -356,11 +365,17 @@
                             <input type="email"
                                    name="email"
                                    id="email"
-                                   value="{{ old('email') }}"
+                                   x-model="emailValue"
                                    required
+                                   pattern="^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
+                                   title="Masukkan alamat email yang valid (contoh: nama@email.com)"
                                    placeholder="nama@email.com"
+                                   :class="emailInvalid ? 'border-rose-400 ring-2 ring-rose-100' : ''"
                                    class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition-all duration-200 bg-slate-50/60 hover:bg-white focus:bg-white @error('email') border-rose-400 ring-2 ring-rose-100 @enderror">
                         </div>
+                        <p x-cloak x-show="emailInvalid" class="text-xs text-rose-600 mt-1">
+                            Format email tidak valid. Gunakan format lengkap, misalnya nama@email.com.
+                        </p>
                         @error('email')
                             <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                         @enderror

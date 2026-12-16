@@ -35,7 +35,7 @@ test('new student can register with email and valid data', function () {
     ]);
 
     $response->assertRedirect(route('login'));
-    $response->assertSessionHas('success', 'Pendaftaran berhasil! Akun Anda telah aktif, silakan masuk dengan NIS atau Email dan kata sandi Anda.');
+    $response->assertSessionHas('success', 'Pendaftaran berhasil! Akun Anda telah aktif, silakan masuk dengan NISN atau Email dan kata sandi Anda.');
 
     $this->assertDatabaseHas('users', [
         'name' => 'Budi Santoso',
@@ -178,4 +178,60 @@ test('registration enforces class letter limits per grade level', function () {
     ]);
 
     $xiiInvalid->assertSessionHasErrors(['kelas_huruf']);
+});
+
+test('registration rejects invalid email formats without proper domain', function () {
+    foreach (['bukan-email', 'siswa@localhost', 'siswa@domain'] as $badEmail) {
+        $response = $this->post('/register', [
+            'name' => 'Siswa Email',
+            'nis_nip' => '2024120',
+            'kelas_tingkat' => 'X',
+            'kelas_huruf' => 'A',
+            'angkatan' => '2024',
+            'email' => $badEmail,
+            'phone' => '081234567890',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors(['email']);
+    }
+});
+
+test('student registering from kiosk is redirected back to kiosk without saving session', function () {
+    $response = $this->post('/register', [
+        'from' => 'kiosk',
+        'name' => 'Siswa Kiosk',
+        'nis_nip' => '2024130',
+        'kelas_tingkat' => 'XI',
+        'kelas_huruf' => 'K',
+        'angkatan' => '2024',
+        'email' => 'siswa.kiosk@gmail.com',
+        'phone' => '081234567899',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $response->assertRedirect(route('kiosk.index'));
+    $response->assertSessionHas('success');
+    $this->assertGuest();
+
+    $this->assertDatabaseHas('users', [
+        'nis_nip' => '2024130',
+        'kelas' => 'XI-K',
+        'role' => 'murid',
+    ]);
+});
+
+test('student logout redirects to kiosk while librarian logout redirects to login', function () {
+    $student = User::factory()->create(['nis_nip' => '2024140', 'role' => 'murid']);
+    $librarian = User::factory()->create(['nis_nip' => 'LIB140', 'role' => 'pustakawan']);
+
+    $studentLogout = $this->actingAs($student)->post(route('logout'));
+    $studentLogout->assertRedirect(route('kiosk.index'));
+    $this->assertGuest();
+
+    $librarianLogout = $this->actingAs($librarian)->post(route('logout'));
+    $librarianLogout->assertRedirect(route('login'));
+    $this->assertGuest();
 });
