@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnualReportController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BookController;
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
         Route::post('/loans/{loan}/return', [LoanController::class, 'returnBook'])->name('loans.return');
         Route::get('/loans/export', [LoanController::class, 'export'])->name('loans.export');
+        Route::get('/reports/annual', [AnnualReportController::class, 'export'])->name('reports.annual');
 
         // Kiosk
         Route::get('/kiosk', [KioskController::class, 'index'])->name('kiosk.index');
