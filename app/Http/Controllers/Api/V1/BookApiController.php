@@ -12,6 +12,21 @@ use Illuminate\Support\Facades\DB;
 class BookApiController extends Controller
 {
     /**
+     * List available Golongan and Kategori for the mobile scanner app.
+     */
+    public function categories(): JsonResponse
+    {
+        $all = Category::orderBy('code')->orderBy('name')->get(['id', 'code', 'name', 'type', 'is_bulk_loanable']);
+
+        return response()->json([
+            'success' => true,
+            'golongan' => $all->where('type', Category::TYPE_GOLONGAN)->values(),
+            'kategori' => $all->where('type', Category::TYPE_KATEGORI)->values(),
+            'categories' => $all->values(),
+        ]);
+    }
+
+    /**
      * Check whether an ISBN already exists in the library catalog.
      */
     public function checkIsbn(string $isbn): JsonResponse
@@ -56,7 +71,7 @@ class BookApiController extends Controller
         $stockToAdd = (int) $validated['stock'];
 
         // Ensure category exists or fallback
-        $categoryId = $validated['category_id'] ?? null;
+        $categoryId = $validated['golongan_id'] ?? $validated['kategori_id'] ?? $validated['category_id'] ?? null;
         if (! $categoryId) {
             $defaultCategory = Category::firstOrCreate(
                 ['code' => '000'],
