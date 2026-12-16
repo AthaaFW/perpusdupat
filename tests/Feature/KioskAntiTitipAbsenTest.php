@@ -1,17 +1,19 @@
 <?php
 
+use App\Models\Book;
+use App\Models\Category;
+use App\Models\LoanReceipt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
-test('kiosk screen can be rendered by librarian session', function () {
-    $librarian = User::factory()->create(['nis_nip' => 'LIB001', 'role' => 'pustakawan']);
-
-    $response = $this->actingAs($librarian)->get(route('kiosk.index'));
+test('kiosk screen can be rendered publicly without admin login', function () {
+    $response = $this->get(route('kiosk.index'));
     $response->assertStatus(200);
-    $response->assertSee('Kiosk Presensi Mandiri');
+    $response->assertSee('Presensi Mandiri Siswa');
+    $response->assertSee('Katalog');
 });
 
 test('kiosk check-in requires email and password', function () {
@@ -80,8 +82,7 @@ test('kiosk check-in succeeds with valid password for Presensi without session l
     ]);
 });
 
-test('kiosk check-in for Pinjam Buku logs student in and redirects to catalog', function () {
-    $librarian = User::factory()->create(['nis_nip' => 'LIB001', 'role' => 'pustakawan']);
+test('kiosk check-in for Pinjam Buku records visit without logging student into shared session', function () {
     $student = User::factory()->create([
         'email' => 'siswa2@perpusdupat.sch.id',
         'nis_nip' => '9999004',
@@ -89,7 +90,7 @@ test('kiosk check-in for Pinjam Buku logs student in and redirects to catalog', 
         'password' => Hash::make('studentpass'),
     ]);
 
-    $response = $this->actingAs($librarian)->postJson(route('kiosk.check-in'), [
+    $response = $this->postJson(route('kiosk.check-in'), [
         'email' => 'siswa2@perpusdupat.sch.id',
         'password' => 'studentpass',
         'purpose' => 'Pinjam Buku',
@@ -98,14 +99,14 @@ test('kiosk check-in for Pinjam Buku logs student in and redirects to catalog', 
     $response->assertStatus(200);
     $response->assertJson([
         'success' => true,
-        'redirect' => route('books.index'),
+        'redirect' => null,
         'data' => [
             'nis' => '9999004',
             'purpose' => 'Pinjam Buku',
         ],
     ]);
 
-    $this->assertAuthenticatedAs($student);
+    $this->assertGuest();
 });
 
 test('kiosk check-in succeeds with NIS and password', function () {
@@ -234,4 +235,110 @@ test('same student cannot check in again within 3 minutes and can check in after
     ]);
     $third->assertStatus(200)
         ->assertJson(['success' => true]);
+});
+
+test('public kiosk catalog endpoint returns matching books without login', function () {
+    $category = Category::create([
+        'code' => '000',
+        'name' => 'Karya Umum',
+        'type' => 'golongan',
+    ]);
+
+    Book::create([
+        'isbn' => '9786020001001',
+        'title' => 'Algoritma Pemrograman',
+        'author' => 'Rinaldi Munir',
+        'publisher' => 'Informatika',
+        'publication_year' => 2023,
+        'category_id' => $category->id,
+        'total_stock' => 4,
+        'available_stock' => 4,
+    ]);
+
+    $response = $this->getJson(route('kiosk.books', ['search' => 'Algoritma']));
+    $response->assertOk()
+        ->assertJsonPath('books.0.title', 'Algoritma Pemrograman');
+});
+
+test('student can submit loan request from public kiosk with credentials without persistent session', function () {
+    $student = User::factory()->create([
+        'nis_nip' => '20249999',
+        'email' => 'kiosk.borrow@perpusdupat.sch.id',
+        'role' => 'murid',
+        'password' => Hash::make('secret123'),
+    ]);
+
+    $category = Category::create([
+        'code' => '500',
+        'name' => 'Ilmu Murni',
+        'type' => 'golongan',
+    ]);
+
+    $book = Book::create([
+        'isbn' => '9786020001002',
+        'title' => 'Fisika Dasar',
+        'author' => 'Halliday',
+        'publisher' => 'Erlangga',
+        'publication_year' => 2022,
+        'category_id' => $category->id,
+        'total_stock' => 3,
+        'available_stock' => 3,
+    ]);
+
+    $response = $this->postJson(route('kiosk.loans'), [
+        'login' => '20249999',
+        'password' => 'secret123',
+        'book_ids' => [$book->id],
+    ]);
+
+    $response->assertStatus(201)
+        ->assertJson(['success' => true]);
+
+    $this->assertDatabaseHas('loan_receipts', [
+        'user_id' => $student->id,
+        'status' => LoanReceipt::STATUS_PENDING,
+    ]);
+
+    $this->assertDatabaseHas('loans', [
+        'user_id' => $student->id,
+        'book_id' => $book->id,
+        'status' => 'menunggu_persetujuan',
+    ]);
+
+    $this->assertGuest();
+});
+
+test('kiosk borrow rejects more than 2 book titles in a single request', function () {
+    $student = User::factory()->create([
+        'nis_nip' => '20249998',
+        'email' => 'kiosk.limit@perpusdupat.sch.id',
+        'role' => 'murid',
+        'password' => Hash::make('secret123'),
+    ]);
+
+    $category = Category::create([
+        'code' => '000',
+        'name' => 'Karya Umum',
+        'type' => 'golongan',
+    ]);
+
+    $books = collect([1, 2, 3])->map(fn ($i) => Book::create([
+        'isbn' => '978602000200'.$i,
+        'title' => 'Buku Uji '.$i,
+        'author' => 'Penulis',
+        'publisher' => 'Penerbit',
+        'publication_year' => 2024,
+        'category_id' => $category->id,
+        'total_stock' => 5,
+        'available_stock' => 5,
+    ]));
+
+    $response = $this->postJson(route('kiosk.loans'), [
+        'login' => '20249998',
+        'password' => 'secret123',
+        'book_ids' => $books->pluck('id')->all(),
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['book_ids']);
 });

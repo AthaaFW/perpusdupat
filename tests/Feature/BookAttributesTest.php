@@ -80,3 +80,56 @@ test('books index displays jumlah_halaman', function () {
     $response->assertOk();
     $response->assertSee('512 hlm');
 });
+
+test('librarian must choose either golongan or kategori and cannot choose both', function () {
+    $librarian = User::factory()->create(['nis_nip' => 'LIB998', 'role' => 'pustakawan']);
+    $golongan = Category::firstOrCreate(['code' => '800'], ['name' => 'Kesusastraan', 'type' => 'golongan']);
+    $kategori = Category::firstOrCreate(['code' => 'FIK'], ['name' => 'Fiksi', 'type' => 'kategori']);
+
+    // Both empty -> fails
+    $this->actingAs($librarian)->post('/books', [
+        'isbn' => '9781111111001',
+        'title' => 'Buku Tanpa Klasifikasi',
+        'total_stock' => 2,
+    ])->assertSessionHasErrors(['golongan_id']);
+
+    // Both filled -> fails
+    $this->actingAs($librarian)->post('/books', [
+        'golongan_id' => $golongan->id,
+        'kategori_id' => $kategori->id,
+        'isbn' => '9781111111002',
+        'title' => 'Buku Ganda Klasifikasi',
+        'total_stock' => 2,
+    ])->assertSessionHasErrors(['golongan_id', 'kategori_id']);
+
+    // Only kategori -> succeeds
+    $this->actingAs($librarian)->post('/books', [
+        'kategori_id' => $kategori->id,
+        'isbn' => '9781111111003',
+        'title' => 'Novel Fiksi Keren',
+        'total_stock' => 3,
+    ])->assertRedirect('/books');
+
+    $this->assertDatabaseHas('books', [
+        'isbn' => '9781111111003',
+        'category_id' => $kategori->id,
+    ]);
+});
+
+test('api categories endpoint returns separated golongan and kategori', function () {
+    $scanner = User::factory()->create(['nis_nip' => 'SCAN01', 'role' => 'pustakawan']);
+    Category::firstOrCreate(['code' => '000'], ['name' => 'Karya Umum', 'type' => 'golongan']);
+    Category::firstOrCreate(['code' => 'KES'], ['name' => 'Kesehatan', 'type' => 'kategori']);
+
+    $response = $this->actingAs($scanner, 'sanctum')->getJson('/api/v1/categories');
+
+    $response->assertOk()
+        ->assertJsonStructure([
+            'success',
+            'golongan',
+            'kategori',
+            'categories',
+        ])
+        ->assertJsonFragment(['code' => '000', 'type' => 'golongan'])
+        ->assertJsonFragment(['code' => 'KES', 'type' => 'kategori']);
+});

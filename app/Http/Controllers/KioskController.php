@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Book;
+use App\Models\Category;
+use App\Models\Loan;
+use App\Models\LoanReceipt;
 use App\Models\User;
 use App\Models\Visit;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -17,6 +22,8 @@ use Illuminate\View\View;
 
 class KioskController extends Controller
 {
+    public const MAX_BORROW_BOOKS = 2;
+
     /**
      * Show self-service kiosk check-in screen for Student Client PC station.
      */
@@ -32,7 +39,47 @@ class KioskController extends Controller
 
         $visitCountToday = Visit::whereDate('visit_date', $today)->count();
 
-        return view('kiosk.index', compact('todayVisits', 'visitCountToday'));
+        $categories = Category::orderBy('code')->orderBy('name')->get(['id', 'name', 'code', 'type', 'is_bulk_loanable']);
+        $initialBooks = Book::with('category:id,name,code,type,is_bulk_loanable')
+            ->latest('id')
+            ->paginate(12);
+
+        return view('kiosk.index', compact('todayVisits', 'visitCountToday', 'categories', 'initialBooks'));
+    }
+
+    /**
+     * Public JSON catalog search endpoint for the Kiosk station.
+     */
+    public function books(Request $request): JsonResponse
+    {
+        $search = $request->query('search');
+        $categoryId = $request->query('category_id');
+        $availability = $request->query('availability');
+
+        $query = Book::with('category:id,name,code,type,is_bulk_loanable')
+            ->search($search);
+
+        if ($categoryId) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($availability === 'available') {
+            $query->available();
+        } elseif ($availability === 'out_of_stock') {
+            $query->where('available_stock', '<=', 0);
+        }
+
+        $books = $query->latest('id')->paginate(12);
+
+        return response()->json([
+            'books' => $books->items(),
+            'pagination' => [
+                'current_page' => $books->currentPage(),
+                'last_page' => $books->lastPage(),
+                'total' => $books->total(),
+                'has_more' => $books->hasMorePages(),
+            ],
+        ]);
     }
 
     /**
@@ -122,18 +169,10 @@ class KioskController extends Controller
 
         $todayVisitsCount = Visit::whereDate('visit_date', $today)->count();
 
-        // Pinjam Buku: loginkan siswa agar bisa membuka halaman katalog buku
-        $redirect = null;
-        if (in_array($validated['purpose'], ['Pinjam Buku', 'Meminjam / Mengembalikan Buku'], true)) {
-            Auth::login($user);
-            $request->session()->regenerate();
-            $redirect = route('books.index');
-        }
-
         return response()->json([
             'success' => true,
             'message' => "Selamat datang, {$user->name}! Presensi berhasil dicatat.",
-            'redirect' => $redirect,
+            'redirect' => null,
             'data' => [
                 'id' => $visit->id,
                 'name' => $user->name,
@@ -143,6 +182,176 @@ class KioskController extends Controller
                 'total_today' => $todayVisitsCount,
             ],
         ]);
+    }
+
+    /**
+     * Public self-service loan request endpoint from Kiosk without creating a persistent session.
+     */
+    public function borrow(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'login' => ['required', 'string'],
+            'password' => ['required', 'string'],
+            'book_ids' => ['required', 'array', 'min:1', 'max:'.self::MAX_BORROW_BOOKS],
+            'book_ids.*' => ['integer', 'distinct', 'exists:books,id'],
+            'loan_type' => ['nullable', Rule::in(['reguler', 'kelas'])],
+            'class_name' => ['nullable', 'string', 'max:50'],
+            'quantities' => ['nullable', 'array'],
+            'quantities.*' => ['integer', 'min:1', 'max:100'],
+        ], [
+            'login.required' => 'Email atau NIS wajib diisi.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'book_ids.required' => 'Pilih minimal 1 buku untuk dipinjam.',
+            'book_ids.min' => 'Pilih minimal 1 buku untuk dipinjam.',
+            'book_ids.max' => 'Maksimal '.self::MAX_BORROW_BOOKS.' judul buku dalam sekali pengajuan.',
+        ]);
+
+        $identifier = trim($validated['login']);
+        $fieldType = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'nis_nip';
+        $userIdentifier = $fieldType === 'email' ? Str::lower($identifier) : $identifier;
+
+        $throttleKey = 'kiosk-borrow|'.$userIdentifier.'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => "Terlalu banyak percobaan. Coba lagi dalam {$seconds} detik.",
+            ], 429);
+        }
+
+        if (! Auth::validate([$fieldType => $userIdentifier, 'password' => $validated['password']])) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return response()->json([
+                'success' => false,
+                'message' => $fieldType === 'email' ? 'Email atau kata sandi salah.' : 'NIS atau kata sandi salah.',
+            ], 422);
+        }
+
+        RateLimiter::clear($throttleKey);
+
+        $borrower = User::where($fieldType, $userIdentifier)->firstOrFail();
+
+        if (! $borrower->isMurid()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya akun siswa yang dapat mengajukan peminjaman melalui Kiosk.',
+            ], 422);
+        }
+
+        if ($borrower->isLulus()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda berstatus Lulus (Alumni) sehingga tidak dapat meminjam buku.',
+            ], 422);
+        }
+
+        if ($borrower->hasUnfinishedLoans()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda belum dapat mengajukan peminjaman baru karena masih memiliki peminjaman sebelumnya yang belum selesai.',
+            ], 422);
+        }
+
+        $hasOverdue = Loan::where('user_id', $borrower->id)
+            ->where('status', 'dipinjam')
+            ->whereDate('due_date', '<', Carbon::today())
+            ->exists();
+
+        if ($hasOverdue) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Peminjaman tidak dapat diproses karena Anda masih memiliki buku yang melewati batas jatuh tempo.',
+            ], 422);
+        }
+
+        $bookIds = array_values(array_unique(array_map('intval', $validated['book_ids'])));
+
+        $duplicate = Loan::where('user_id', $borrower->id)
+            ->whereIn('book_id', $bookIds)
+            ->whereIn('status', ['dipinjam', 'menunggu_persetujuan'])
+            ->with('book:id,title')
+            ->first();
+
+        if ($duplicate) {
+            return response()->json([
+                'success' => false,
+                'message' => "Anda masih memiliki pinjaman/permintaan aktif untuk buku '{$duplicate->book->title}'.",
+            ], 422);
+        }
+
+        $loanDate = Carbon::today();
+        $dueDate = $loanDate->copy()->addDays(7);
+        $loanType = $validated['loan_type'] ?? 'reguler';
+        $className = $loanType === 'kelas' ? trim((string) ($validated['class_name'] ?? $borrower->kelas ?? '')) : null;
+        $quantitiesInput = (array) ($validated['quantities'] ?? []);
+
+        try {
+            $receipt = DB::transaction(function () use ($bookIds, $borrower, $loanDate, $dueDate, $loanType, $className, $quantitiesInput) {
+                $books = Book::with('category')->whereIn('id', $bookIds)->lockForUpdate()->get();
+
+                if ($books->count() !== count($bookIds)) {
+                    throw new \DomainException('Beberapa buku yang dipilih sudah tidak tersedia.');
+                }
+
+                foreach ($books as $book) {
+                    $qty = $loanType === 'kelas' ? max(1, (int) ($quantitiesInput[$book->id] ?? 1)) : 1;
+
+                    if ($loanType === 'kelas' && ! $book->isBulkLoanable()) {
+                        throw new \DomainException("Hanya buku kategori Pelajaran yang dapat dipinjam banyak untuk satu kelas. Buku '{$book->title}' bukan kategori Pelajaran.");
+                    }
+
+                    if ($book->available_stock < $qty) {
+                        throw new \DomainException("Maaf, stok tersedia buku '{$book->title}' hanya {$book->available_stock} eksemplar.");
+                    }
+                }
+
+                $receipt = LoanReceipt::create([
+                    'user_id' => $borrower->id,
+                    'processed_by' => null,
+                    'loan_date' => $loanDate->toDateString(),
+                    'due_date' => $dueDate->toDateString(),
+                    'status' => LoanReceipt::STATUS_PENDING,
+                    'loan_type' => $loanType,
+                    'class_name' => $className,
+                ]);
+
+                $receipt->update(['receipt_number' => LoanReceipt::numberFor($receipt)]);
+
+                foreach ($books as $book) {
+                    $qty = $loanType === 'kelas' ? max(1, (int) ($quantitiesInput[$book->id] ?? 1)) : 1;
+
+                    Loan::create([
+                        'receipt_id' => $receipt->id,
+                        'user_id' => $borrower->id,
+                        'book_id' => $book->id,
+                        'quantity' => $qty,
+                        'loan_date' => $loanDate->toDateString(),
+                        'due_date' => $dueDate->toDateString(),
+                        'status' => 'menunggu_persetujuan',
+                    ]);
+                }
+
+                return $receipt;
+            });
+        } catch (\DomainException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Pengajuan pinjaman {$borrower->name} berhasil dicatat (Struk {$receipt->receipt_number}). Silakan konfirmasi ke petugas perpustakaan.",
+            'data' => [
+                'receipt_number' => $receipt->receipt_number,
+                'borrower_name' => $borrower->name,
+                'due_date' => $dueDate->format('d/m/Y'),
+            ],
+        ], 201);
     }
 
     /**

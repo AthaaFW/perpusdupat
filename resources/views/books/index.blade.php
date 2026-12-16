@@ -186,15 +186,24 @@
                 </div>
             </div>
 
-            <!-- Category Filter -->
+            <!-- Category / Golongan Filter -->
             <div>
                 <select name="category_id" class="w-full px-3 py-2.5 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
-                    <option value="">Semua Kategori (DDC)</option>
-                    @foreach($categories as $category)
-                        <option value="{{ $category->id }}" {{ $categoryId == $category->id ? 'selected' : '' }}>
-                            {{ $category->code }} - {{ $category->name }}
-                        </option>
-                    @endforeach
+                    <option value="">Semua Golongan & Kategori</option>
+                    <optgroup label="Golongan (DDC)">
+                        @foreach($categories->where('type', 'golongan') as $category)
+                            <option value="{{ $category->id }}" {{ $categoryId == $category->id ? 'selected' : '' }}>
+                                {{ $category->code }} - {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </optgroup>
+                    <optgroup label="Kategori">
+                        @foreach($categories->where('type', 'kategori') as $category)
+                            <option value="{{ $category->id }}" {{ $categoryId == $category->id ? 'selected' : '' }}>
+                                {{ $category->name }} ({{ $category->code }})
+                            </option>
+                        @endforeach
+                    </optgroup>
                 </select>
             </div>
 

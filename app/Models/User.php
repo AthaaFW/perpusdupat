@@ -80,6 +80,32 @@ class User extends Authenticatable
     }
 
     /**
+     * Build a WhatsApp chat URL from the user's phone number.
+     */
+    public function whatsappUrl(?string $message = null): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->phone);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62'.$digits;
+        }
+
+        $url = 'https://wa.me/'.$digits;
+
+        if ($message !== null && $message !== '') {
+            $url .= '?text='.rawurlencode($message);
+        }
+
+        return $url;
+    }
+
+    /**
      * Visits relationship.
      */
     public function visits(): HasMany

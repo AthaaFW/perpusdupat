@@ -41,6 +41,34 @@
         currentTime: '',
         currentDate: '',
 
+        // Navigation Tab ('presensi' | 'katalog')
+        activeTab: 'presensi',
+
+        // Kiosk Catalog & Borrowing State
+        books: @js($initialBooks->items()),
+        booksPagination: {
+            current_page: {{ $initialBooks->currentPage() }},
+            last_page: {{ $initialBooks->lastPage() }},
+            total: {{ $initialBooks->total() }},
+            has_more: {{ $initialBooks->hasMorePages() ? 'true' : 'false' }}
+        },
+        bookSearch: '',
+        bookCategory: '',
+        bookAvailability: '',
+        isLoadingBooks: false,
+        bookSearchTimer: null,
+
+        borrowCart: [],
+        showBorrowModal: false,
+        borrowLogin: '',
+        borrowPassword: '',
+        showBorrowPassword: false,
+        borrowLoanType: 'reguler',
+        borrowQuantities: {},
+        isBorrowing: false,
+        borrowError: '',
+        borrowSuccess: null,
+
         // Success Confirmation Modal
         showSuccessModal: false,
         successStudent: null,
@@ -79,6 +107,129 @@
         setPurpose(p) {
             this.purpose = p;
             this.$refs.emailInput.focus();
+        },
+
+        debouncedFetchBooks() {
+            if (this.bookSearchTimer) clearTimeout(this.bookSearchTimer);
+            this.bookSearchTimer = setTimeout(() => this.fetchKioskBooks(1), 300);
+        },
+
+        fetchKioskBooks(page = 1) {
+            this.isLoadingBooks = true;
+            const params = new URLSearchParams({ page });
+            if (this.bookSearch.trim()) params.set('search', this.bookSearch.trim());
+            if (this.bookCategory) params.set('category_id', this.bookCategory);
+            if (this.bookAvailability) params.set('availability', this.bookAvailability);
+
+            fetch('{{ route('kiosk.books') }}?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                this.books = data.books || [];
+                this.booksPagination = data.pagination || { current_page: 1, last_page: 1, total: 0, has_more: false };
+                this.isLoadingBooks = false;
+            })
+            .catch(() => {
+                this.isLoadingBooks = false;
+            });
+        },
+
+        isInBorrowCart(bookId) {
+            return this.borrowCart.some(b => b.id === bookId);
+        },
+
+        toggleBorrowCart(book) {
+            if (this.isInBorrowCart(book.id)) {
+                this.borrowCart = this.borrowCart.filter(b => b.id !== book.id);
+                delete this.borrowQuantities[book.id];
+            } else {
+                if (book.available_stock <= 0) return;
+                if (this.borrowCart.length >= {{ \App\Http\Controllers\KioskController::MAX_BORROW_BOOKS }}) {
+                    if (window.Alpine && Alpine.store('toast')) {
+                        Alpine.store('toast').notify('Maksimal {{ \App\Http\Controllers\KioskController::MAX_BORROW_BOOKS }} judul buku dalam sekali pengajuan.', 'warning');
+                    }
+                    return;
+                }
+                this.borrowCart.push(book);
+                this.borrowQuantities[book.id] = 1;
+            }
+        },
+
+        openBorrowModal() {
+            if (this.borrowCart.length === 0) return;
+            this.borrowError = '';
+            this.borrowSuccess = null;
+            this.borrowLogin = '';
+            this.borrowPassword = '';
+            this.borrowLoanType = 'reguler';
+            this.showBorrowModal = true;
+        },
+
+        closeBorrowModal() {
+            this.showBorrowModal = false;
+            this.borrowError = '';
+            this.borrowLogin = '';
+            this.borrowPassword = '';
+        },
+
+        get canUseClassLoan() {
+            return this.borrowCart.length > 0 && this.borrowCart.every(b => b.category && b.category.is_bulk_loanable);
+        },
+
+        submitKioskBorrow() {
+            if (!this.borrowLogin.trim() || !this.borrowPassword) {
+                this.borrowError = 'Harap masukkan NIS/Email dan kata sandi siswa.';
+                return;
+            }
+
+            this.isBorrowing = true;
+            this.borrowError = '';
+
+            fetch('{{ route('kiosk.loans') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                },
+                body: JSON.stringify({
+                    login: this.borrowLogin.trim(),
+                    password: this.borrowPassword,
+                    book_ids: this.borrowCart.map(b => b.id),
+                    loan_type: this.borrowLoanType,
+                    quantities: this.borrowQuantities
+                })
+            })
+            .then(async res => {
+                const data = await res.json();
+                return { ok: res.ok, data };
+            })
+            .then(({ ok, data }) => {
+                this.isBorrowing = false;
+                if (ok && data.success) {
+                    this.borrowSuccess = data.data;
+                    this.borrowCart = [];
+                    this.borrowQuantities = {};
+                    this.borrowLogin = '';
+                    this.borrowPassword = '';
+                    this.fetchKioskBooks(this.booksPagination.current_page);
+                    if (window.Alpine && Alpine.store('toast')) {
+                        Alpine.store('toast').notify(data.message, 'success');
+                    }
+                } else {
+                    if (data.errors) {
+                        const firstKey = Object.keys(data.errors)[0];
+                        this.borrowError = data.errors[firstKey][0];
+                    } else {
+                        this.borrowError = data.message || 'Gagal mengajukan peminjaman.';
+                    }
+                }
+            })
+            .catch(() => {
+                this.isBorrowing = false;
+                this.borrowError = 'Gagal menghubungi server perpustakaan.';
+            });
         },
 
         closeSuccessModal() {
@@ -277,8 +428,36 @@
         </div>
     </header>
 
-    <!-- Main Interactive Grid -->
-    <main class="my-auto py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start max-w-7xl w-full mx-auto">
+    <!-- Top Tab Navigation -->
+    <div class="max-w-7xl w-full mx-auto pt-5">
+        <div class="inline-flex p-1 rounded-2xl bg-slate-200/70 border border-slate-200 gap-1">
+            <button type="button"
+                    @click="activeTab = 'presensi'"
+                    :class="activeTab === 'presensi' ? 'bg-white text-[#1a4f8b] shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Presensi Kunjungan</span>
+            </button>
+            <button type="button"
+                    @click="activeTab = 'katalog'"
+                    :class="activeTab === 'katalog' ? 'bg-white text-[#1a4f8b] shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                    class="px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <span>Katalog &amp; Pinjam Buku</span>
+                <span x-show="borrowCart.length > 0"
+                      x-cloak
+                      x-text="borrowCart.length"
+                      class="px-1.5 py-0.5 rounded-full bg-[#1a4f8b] text-white text-[10px] font-bold leading-none"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Interactive Grid (Tab 1: Presensi) -->
+    <main x-show="activeTab === 'presensi'" class="my-auto py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start max-w-7xl w-full mx-auto">
         <!-- Left: Form Check-in -->
         <div class="lg:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
             <div>
@@ -420,11 +599,10 @@
 
             <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
                 <span>Gunakan akun yang sama dengan Portal Siswa.</span>
-                <button type="button"
-                        @click="openRegisterModal()"
-                        class="font-semibold text-[#1a4f8b] hover:text-[#102a54] hover:underline text-left sm:text-right transition">
+                <a href="{{ route('register') }}"
+                   class="font-semibold text-[#1a4f8b] hover:text-[#102a54] hover:underline text-left sm:text-right transition">
                     Siswa Baru? Daftar Akun Mandiri &rarr;
-                </button>
+                </a>
             </div>
         </div>
 
@@ -472,6 +650,261 @@
             </div>
         </div>
     </main>
+
+    <!-- Tab 2: Katalog & Pinjam Buku -->
+    <section x-cloak x-show="activeTab === 'katalog'" class="my-auto py-6 max-w-7xl w-full mx-auto space-y-5">
+        <!-- Search & Filter Bar -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="relative flex-1">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <input type="text"
+                       x-model="bookSearch"
+                       @input="debouncedFetchBooks()"
+                       placeholder="Cari judul buku, penulis, penerbit, atau ISBN..."
+                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none bg-slate-50/70 hover:bg-white focus:bg-white transition">
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+                <select x-model="bookCategory"
+                        @change="fetchKioskBooks(1)"
+                        class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50/70 hover:bg-white focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    <option value="">Semua Kategori</option>
+                    @foreach($categories as $category)
+                        <option value="{{ $category->id }}">{{ $category->code }} - {{ $category->name }}</option>
+                    @endforeach
+                </select>
+
+                <select x-model="bookAvailability"
+                        @change="fetchKioskBooks(1)"
+                        class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-700 bg-slate-50/70 hover:bg-white focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    <option value="">Semua Status</option>
+                    <option value="available">Tersedia</option>
+                    <option value="out_of_stock">Stok Habis</option>
+                </select>
+
+                <button type="button"
+                        x-show="borrowCart.length > 0"
+                        @click="openBorrowModal()"
+                        class="px-4 py-2.5 rounded-xl bg-[#1a4f8b] hover:bg-[#153e75] text-white text-xs font-semibold transition flex items-center gap-2 shadow-sm shrink-0">
+                    <span>Ajukan Pinjam</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold" x-text="borrowCart.length + '/{{ \App\Http\Controllers\KioskController::MAX_BORROW_BOOKS }}'"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Books Grid -->
+        <div x-show="isLoadingBooks" class="py-12 text-center text-xs text-slate-500">
+            Memuat katalog buku...
+        </div>
+
+        <div x-show="!isLoadingBooks" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <template x-for="book in books" :key="book.id">
+                <div class="bg-white rounded-xl border border-[#e2e8f0] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md transition group">
+                    <!-- Top Section: Visual Cover + Meta Info -->
+                    <div class="p-3.5 sm:p-4">
+                        <div class="flex gap-3 sm:gap-3.5">
+                            <!-- Book Cover with Fallback -->
+                            <div class="relative shrink-0 w-16 sm:w-20 aspect-[2/3] rounded-lg overflow-hidden shadow-xs border border-[#e2e8f0] bg-gray-50">
+                                <template x-if="book.cover_url">
+                                    <img :src="book.cover_url"
+                                         :alt="'Sampul ' + book.title"
+                                         loading="lazy"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                </template>
+                                <template x-if="!book.cover_url">
+                                    <div class="w-full h-full bg-[#102a54] text-white flex flex-col items-center justify-center p-1 text-center group-hover:bg-[#1a4f8b] transition duration-300">
+                                        <span class="text-[8px] font-mono text-amber-300 font-bold uppercase tracking-wider">DUPAT</span>
+                                        <svg class="w-5 h-5 text-blue-200 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                        </svg>
+                                    </div>
+                                </template>
+                                <div class="absolute top-1 left-1">
+                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#102a54]/80 text-white backdrop-blur-xs"
+                                          x-text="book.category ? book.category.code : 'GEN'"></span>
+                                </div>
+                            </div>
+
+                            <!-- Book Metadata -->
+                            <div class="flex-1 min-w-0 space-y-1">
+                                <span class="text-[10px] font-medium text-gray-400 uppercase tracking-wider block truncate"
+                                      x-text="book.category ? book.category.name : 'Umum'"></span>
+                                <h4 class="font-bold text-xs sm:text-sm text-gray-900 leading-snug line-clamp-2 group-hover:text-[#1a4f8b] transition"
+                                    :title="book.title"
+                                    x-text="book.title"></h4>
+                                <p class="text-xs text-gray-600 truncate" x-text="book.author || 'Anonim'"></p>
+                                <p x-show="book.sinopsis" class="text-[11px] text-gray-500 line-clamp-2 italic mt-1" x-text="book.sinopsis"></p>
+                                <div class="pt-1 text-[11px] text-gray-500 space-y-0.5">
+                                    <div class="font-mono text-[10px] text-gray-400" x-show="book.isbn" x-text="'ISBN: ' + book.isbn"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer: Stock & Borrow Action -->
+                    <div class="p-2.5 sm:p-3.5 bg-[#e2e8f0]/25 border-t border-[#e2e8f0] flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+                              :class="book.available_stock > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
+                              x-text="book.available_stock > 0 ? ('Tersedia: ' + book.available_stock + '/' + book.total_stock) : 'Stok Habis'"></span>
+                        <button type="button"
+                                @click="toggleBorrowCart(book)"
+                                :disabled="book.available_stock <= 0"
+                                :class="isInBorrowCart(book.id)
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                                    : (book.available_stock > 0
+                                        ? 'bg-[#1a4f8b] text-white border-[#1a4f8b] hover:bg-[#153e75]'
+                                        : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed')"
+                                class="px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+                            <span x-text="isInBorrowCart(book.id) ? '✓ Dipilih' : (book.available_stock > 0 ? '+ Pinjam' : 'Habis')"></span>
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <div x-show="!isLoadingBooks && books.length === 0" class="bg-white rounded-2xl border border-slate-200 py-12 text-center text-xs text-slate-400">
+            Tidak ada buku yang sesuai dengan pencarian.
+        </div>
+
+        <!-- Pagination -->
+        <div x-show="booksPagination.last_page > 1" class="flex items-center justify-between bg-white rounded-2xl px-4 py-3 border border-slate-200 text-xs">
+            <button type="button"
+                    @click="fetchKioskBooks(booksPagination.current_page - 1)"
+                    :disabled="booksPagination.current_page <= 1"
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+                &larr; Sebelumnya
+            </button>
+            <span class="text-slate-500">
+                Halaman <span class="font-semibold text-slate-900" x-text="booksPagination.current_page"></span> dari <span class="font-semibold text-slate-900" x-text="booksPagination.last_page"></span>
+            </span>
+            <button type="button"
+                    @click="fetchKioskBooks(booksPagination.current_page + 1)"
+                    :disabled="!booksPagination.has_more"
+                    class="px-3 py-1.5 rounded-lg border border-slate-200 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+                Berikutnya &rarr;
+            </button>
+        </div>
+    </section>
+
+    <!-- Kiosk Self-Service Borrow Confirmation Modal -->
+    <div x-cloak
+         x-show="showBorrowModal"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200"
+         @keydown.escape.window="closeBorrowModal()">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative max-h-[92vh] overflow-y-auto"
+             @click.stop>
+            <div class="flex items-start justify-between mb-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[#1a4f8b] text-[11px] font-semibold mb-1.5">
+                        Peminjaman Mandiri Kiosk
+                    </span>
+                    <h3 class="text-lg font-bold text-slate-900">Konfirmasi Pinjam Buku</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Masukkan NIS/Email &amp; kata sandi Anda untuk mengajukan pinjaman (tanpa login permanen).</p>
+                </div>
+                <button type="button" @click="closeBorrowModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Success State -->
+            <template x-if="borrowSuccess">
+                <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </div>
+                    <h4 class="text-base font-bold text-emerald-900">Pengajuan Berhasil!</h4>
+                    <p class="text-xs text-emerald-800">
+                        Struk <span class="font-mono font-bold" x-text="borrowSuccess.receipt_number"></span> atas nama <span class="font-semibold" x-text="borrowSuccess.borrower_name"></span> telah dibuat.
+                        Jatuh tempo: <span class="font-semibold" x-text="borrowSuccess.due_date"></span>.
+                    </p>
+                    <p class="text-[11px] text-emerald-700">Silakan konfirmasi ke petugas perpustakaan untuk mengambil buku.</p>
+                    <button type="button" @click="closeBorrowModal()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+                        Selesai
+                    </button>
+                </div>
+            </template>
+
+            <!-- Borrow Form -->
+            <template x-if="!borrowSuccess">
+                <form @submit.prevent="submitKioskBorrow()" class="space-y-4">
+                    <div x-show="borrowError" x-cloak class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium" x-text="borrowError"></div>
+
+                    <!-- Selected Books List -->
+                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 max-h-40 overflow-y-auto">
+                        <div class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">Buku Dipilih (<span x-text="borrowCart.length"></span>)</div>
+                        <template x-for="item in borrowCart" :key="item.id">
+                            <div class="flex items-center justify-between gap-2 text-xs bg-white px-3 py-2 rounded-xl border border-slate-200/80">
+                                <span class="font-medium text-slate-800 truncate" x-text="item.title"></span>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <input x-show="borrowLoanType === 'kelas'"
+                                           type="number"
+                                           min="1"
+                                           :max="item.available_stock"
+                                           x-model.number="borrowQuantities[item.id]"
+                                           class="w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs text-center font-mono">
+                                    <button type="button" @click="toggleBorrowCart(item)" class="text-rose-500 hover:text-rose-700 text-xs font-semibold">&times;</button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="canUseClassLoan" class="flex items-center gap-3 text-xs">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="radio" x-model="borrowLoanType" value="reguler" class="text-[#1a4f8b]">
+                            <span>Pinjam Pribadi (1 buku)</span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="radio" x-model="borrowLoanType" value="kelas" class="text-[#1a4f8b]">
+                            <span>Pinjam Satu Kelas (Banyak)</span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">NIS atau Email Siswa <span class="text-rose-500">*</span></label>
+                        <input type="text" x-model="borrowLogin" required placeholder="Contoh: 2024101 atau siswa@email.com"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi <span class="text-rose-500">*</span></label>
+                        <div class="relative">
+                            <input :type="showBorrowPassword ? 'text' : 'password'" x-model="borrowPassword" required placeholder="Masukkan kata sandi akun Anda"
+                                   class="w-full px-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none">
+                            <button type="button" @click="showBorrowPassword = !showBorrowPassword"
+                                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700">
+                                <svg x-show="!showBorrowPassword" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <svg x-show="showBorrowPassword" x-cloak class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end gap-2">
+                        <button type="button" @click="closeBorrowModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 transition">
+                            Batal
+                        </button>
+                        <button type="submit" :disabled="isBorrowing"
+                                class="px-5 py-2.5 rounded-xl bg-[#1a4f8b] hover:bg-[#153e75] disabled:opacity-60 text-white text-xs font-semibold transition flex items-center gap-2">
+                            <span x-show="isBorrowing" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                            <span x-text="isBorrowing ? 'Memproses...' : 'Ajukan Pinjaman'"></span>
+                        </button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </div>
 
     <!-- Success Confirmation Modal -->
     <div x-cloak x-show="showSuccessModal"
