@@ -25,7 +25,8 @@ test('new student can register with email and valid data', function () {
     $response = $this->post('/register', [
         'name' => 'Budi Santoso',
         'nis_nip' => '2024109',
-        'kelas' => 'X-1',
+        'kelas_tingkat' => 'X',
+        'kelas_huruf' => 'A',
         'angkatan' => '2024',
         'email' => 'budi.santoso@gmail.com',
         'phone' => '081234567890',
@@ -39,6 +40,7 @@ test('new student can register with email and valid data', function () {
     $this->assertDatabaseHas('users', [
         'name' => 'Budi Santoso',
         'nis_nip' => '2024109',
+        'kelas' => 'X-A',
         'email' => 'budi.santoso@gmail.com',
         'phone' => '081234567890',
         'role' => 'murid',
@@ -96,4 +98,84 @@ test('registration fails if password confirmation does not match', function () {
     ]);
 
     $response->assertSessionHasErrors(['password']);
+});
+
+test('registration requires a valid indonesian phone number', function () {
+    $missingPhone = $this->post('/register', [
+        'name' => 'Siswa Baru',
+        'nis_nip' => '2024110',
+        'kelas_tingkat' => 'X',
+        'kelas_huruf' => 'A',
+        'angkatan' => '2024',
+        'email' => 'nophone@gmail.com',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $missingPhone->assertSessionHasErrors(['phone']);
+
+    $invalidPhone = $this->post('/register', [
+        'name' => 'Siswa Baru',
+        'nis_nip' => '2024111',
+        'kelas_tingkat' => 'X',
+        'kelas_huruf' => 'A',
+        'angkatan' => '2024',
+        'email' => 'badphone@gmail.com',
+        'phone' => '12345',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $invalidPhone->assertSessionHasErrors(['phone']);
+});
+
+test('registration enforces class letter limits per grade level', function () {
+    // XI allows up to L
+    $xiResponse = $this->post('/register', [
+        'name' => 'Siswa Sebelas',
+        'nis_nip' => '2024112',
+        'kelas_tingkat' => 'XI',
+        'kelas_huruf' => 'L',
+        'angkatan' => '2024',
+        'email' => 'xi.l@gmail.com',
+        'phone' => '081234567891',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $xiResponse->assertRedirect(route('login'));
+    $this->assertDatabaseHas('users', [
+        'nis_nip' => '2024112',
+        'kelas' => 'XI-L',
+    ]);
+
+    // X rejects K/L
+    $xInvalid = $this->post('/register', [
+        'name' => 'Siswa Sepuluh',
+        'nis_nip' => '2024113',
+        'kelas_tingkat' => 'X',
+        'kelas_huruf' => 'K',
+        'angkatan' => '2024',
+        'email' => 'x.k@gmail.com',
+        'phone' => '081234567892',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $xInvalid->assertSessionHasErrors(['kelas_huruf']);
+
+    // XII rejects K/L
+    $xiiInvalid = $this->post('/register', [
+        'name' => 'Siswa Duabelas',
+        'nis_nip' => '2024114',
+        'kelas_tingkat' => 'XII',
+        'kelas_huruf' => 'L',
+        'angkatan' => '2024',
+        'email' => 'xii.l@gmail.com',
+        'phone' => '081234567893',
+        'password' => 'password123',
+        'password_confirmation' => 'password123',
+    ]);
+
+    $xiiInvalid->assertSessionHasErrors(['kelas_huruf']);
 });

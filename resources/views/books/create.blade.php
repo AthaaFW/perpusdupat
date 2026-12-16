@@ -41,18 +41,52 @@
                     @error('isbn') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <!-- Category -->
-                <div>
-                    <label for="category_id" class="block text-xs font-medium text-gray-700 mb-1.5">Klasifikasi Kategori (DDC) <span class="text-rose-500">*</span></label>
-                    <select name="category_id" id="category_id" required class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white @error('category_id') border-rose-400 @enderror">
-                        <option value="">Pilih Kategori...</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                {{ $category->code }} - {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('category_id') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                <!-- Golongan & Kategori (Pilih salah satu, tidak bisa keduanya) -->
+                <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80"
+                     x-data="{
+                        golonganId: '{{ old('golongan_id') }}',
+                        kategoriId: '{{ old('kategori_id') }}'
+                     }">
+                    <div class="sm:col-span-2 flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-700">Klasifikasi Buku <span class="text-rose-500">*</span></span>
+                        <span class="text-[11px] text-slate-500">Pilih salah satu (Golongan atau Kategori), tidak dapat mengisi keduanya</span>
+                    </div>
+
+                    <div>
+                        <label for="golongan_id" class="block text-xs font-medium text-gray-700 mb-1.5">Golongan (DDC)</label>
+                        <select name="golongan_id"
+                                id="golongan_id"
+                                x-model="golonganId"
+                                @change="if (golonganId) { kategoriId = ''; }"
+                                :required="!kategoriId"
+                                class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white @error('golongan_id') border-rose-400 @enderror">
+                            <option value="">-- Tidak Memilih Golongan --</option>
+                            @foreach($golongans as $golongan)
+                                <option value="{{ $golongan->id }}" {{ old('golongan_id') == $golongan->id ? 'selected' : '' }}>
+                                    {{ $golongan->code }} - {{ $golongan->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('golongan_id') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="kategori_id" class="block text-xs font-medium text-gray-700 mb-1.5">Kategori (Di Luar Golongan)</label>
+                        <select name="kategori_id"
+                                id="kategori_id"
+                                x-model="kategoriId"
+                                @change="if (kategoriId) { golonganId = ''; }"
+                                :required="!golonganId"
+                                class="w-full px-3 py-2 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white @error('kategori_id') border-rose-400 @enderror">
+                            <option value="">-- Tidak Memilih Kategori --</option>
+                            @foreach($kategoris as $kategori)
+                                <option value="{{ $kategori->id }}" {{ old('kategori_id') == $kategori->id ? 'selected' : '' }}>
+                                    {{ $kategori->name }} ({{ $kategori->code }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('kategori_id') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
                 </div>
 
                 <!-- Author -->

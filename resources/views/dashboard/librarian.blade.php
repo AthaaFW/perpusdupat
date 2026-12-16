@@ -43,6 +43,19 @@
                 </svg>
                 Cetak Lap. Peminjaman
             </a>
+            <form method="GET" action="{{ route('reports.annual') }}" class="flex items-center gap-2">
+                <select name="tahun" class="px-2.5 py-2 rounded-lg border border-[#e2e8f0] text-xs font-medium text-gray-700 bg-white outline-none focus:ring-1 focus:ring-[#1a4f8b]">
+                    @foreach($tahunAjaranList as $tahun)
+                        <option value="{{ $tahun }}">TP {{ $tahun }}/{{ $tahun + 1 }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn-press inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-[#e2e8f0]/40 text-gray-700 font-medium text-xs border border-[#e2e8f0] shadow-2xs transition active:scale-[0.98]">
+                    <svg class="w-3.5 h-3.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Laporan Tahunan
+                </button>
+            </form>
         </div>
     </div>
 
@@ -275,6 +288,25 @@
                         </div>
 
                         <div class="flex items-center gap-2 shrink-0">
+                            @if($isOverdue)
+                                @php
+                                    $waTargetUser = $receipt?->user ?? $loan->user;
+                                    $waMessage = "Halo {$waTargetUser?->name}, pengingat dari Perpustakaan SMAN 24 Bandung: peminjaman buku sudah melewati batas pengembalian ({$dueDate->format('d/m/Y')}). Mohon segera dikembalikan. Terima kasih.";
+                                    $waUrl = $waTargetUser?->whatsappUrl($waMessage);
+                                @endphp
+                                @if($waUrl)
+                                    <a href="{{ $waUrl }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       title="Hubungi via WhatsApp ({{ $waTargetUser->phone }})"
+                                       class="btn-press inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 text-emerald-700 text-xs font-semibold transition shadow-2xs">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                        </svg>
+                                        <span>Hubungi</span>
+                                    </a>
+                                @endif
+                            @endif
                             @if($rowStatus === 'menunggu_persetujuan' || $receipt?->isExtensionPending())
                                 <a href="{{ $receipt ? route('loan-receipts.show', $receipt) : route('loans.index') }}" class="btn-press inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#1a4f8b] hover:bg-[#153e75] text-white text-xs font-medium transition shadow-2xs active:scale-[0.98]">
                                     <span>Lihat Struk</span>

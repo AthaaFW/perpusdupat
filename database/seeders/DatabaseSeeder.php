@@ -19,19 +19,22 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. DDC Categories (Sesuai Papan Klasifikasi DDC Perpustakaan SMAN 24 Bandung)
+        // 1. DDC Golongan & Kategori di luar Golongan (Perpustakaan SMAN 24 Bandung)
         $categoriesData = [
-            ['code' => '000', 'name' => 'Karya Umum'],
-            ['code' => '100', 'name' => 'Filsafat dan Psikologi'],
-            ['code' => '200', 'name' => 'Agama'],
-            ['code' => '300', 'name' => 'Ilmu-ilmu Sosial'],
-            ['code' => '400', 'name' => 'Bahasa'],
-            ['code' => '500', 'name' => 'Ilmu-ilmu Murni (Pasti/Alam)'],
-            ['code' => '600', 'name' => 'Ilmu-ilmu Terapan'],
-            ['code' => '700', 'name' => 'Kesenian, Hiburan'],
-            ['code' => '800', 'name' => 'Kesusastraan'],
-            ['code' => '900', 'name' => 'Geografi dan Sejarah Umum'],
-            ['code' => 'BP', 'name' => 'Buku Pelajaran / Bahan Ajar', 'is_bulk_loanable' => true],
+            ['code' => '000', 'name' => 'Karya Umum', 'type' => 'golongan'],
+            ['code' => '100', 'name' => 'Filsafat dan Psikologi', 'type' => 'golongan'],
+            ['code' => '200', 'name' => 'Agama', 'type' => 'golongan'],
+            ['code' => '300', 'name' => 'Ilmu-ilmu Sosial', 'type' => 'golongan'],
+            ['code' => '400', 'name' => 'Bahasa', 'type' => 'golongan'],
+            ['code' => '500', 'name' => 'Ilmu-ilmu Murni (Pasti/Alam)', 'type' => 'golongan'],
+            ['code' => '600', 'name' => 'Ilmu-ilmu Terapan', 'type' => 'golongan'],
+            ['code' => '700', 'name' => 'Kesenian, Hiburan', 'type' => 'golongan'],
+            ['code' => '800', 'name' => 'Kesusastraan', 'type' => 'golongan'],
+            ['code' => '900', 'name' => 'Geografi dan Sejarah Umum', 'type' => 'golongan'],
+            ['code' => 'BP', 'name' => 'Pelajaran', 'type' => 'kategori', 'is_bulk_loanable' => true],
+            ['code' => 'KES', 'name' => 'Kesehatan', 'type' => 'kategori'],
+            ['code' => 'FIK', 'name' => 'Fiksi', 'type' => 'kategori'],
+            ['code' => 'REF', 'name' => 'Referensi', 'type' => 'kategori'],
         ];
 
         $categories = [];

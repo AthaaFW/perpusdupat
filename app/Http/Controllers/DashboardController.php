@@ -41,12 +41,19 @@ class DashboardController extends Controller
             ->get();
 
         // Recent loans with eager loaded relations
-        $recentLoans = Loan::with(['user:id,name,nis_nip', 'book:id,title,isbn', 'receipt.loans.book'])
+        $recentLoans = Loan::with(['user:id,name,nis_nip,phone', 'book:id,title,isbn', 'receipt.loans.book'])
             ->latest('id')
             ->take(8)
             ->get();
 
-        return view('dashboard.librarian', compact('stats', 'recentVisits', 'recentLoans'));
+        $currentStartYear = now()->month >= 7 ? now()->year : now()->year - 1;
+        $earliestDate = collect([Visit::min('visit_date'), Loan::min('loan_date')])->filter()->min();
+        $earliestStartYear = $earliestDate
+            ? (Carbon::parse($earliestDate)->month >= 7 ? Carbon::parse($earliestDate)->year : Carbon::parse($earliestDate)->year - 1)
+            : $currentStartYear;
+        $tahunAjaranList = range($currentStartYear, min($earliestStartYear, $currentStartYear));
+
+        return view('dashboard.librarian', compact('stats', 'recentVisits', 'recentLoans', 'tahunAjaranList'));
     }
 
     /**

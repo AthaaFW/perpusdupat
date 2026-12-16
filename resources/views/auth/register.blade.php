@@ -12,7 +12,20 @@
       x-data="{
           mounted: false,
           showPassword: false,
-          showConfirmPassword: false
+          showConfirmPassword: false,
+          kelasTingkat: @js(old('kelas_tingkat', '')),
+          kelasHuruf: @js(old('kelas_huruf', '')),
+          tingkatOpen: false,
+          hurufOpen: false,
+          tingkatOptions: [
+              { value: 'X', label: 'Kelas X', desc: 'Rombel A – J' },
+              { value: 'XI', label: 'Kelas XI', desc: 'Rombel A – L' },
+              { value: 'XII', label: 'Kelas XII', desc: 'Rombel A – J' }
+          ],
+          get availableLetters() {
+              const base = ['A','B','C','D','E','F','G','H','I','J'];
+              return this.kelasTingkat === 'XI' ? [...base, 'K', 'L'] : base;
+          }
       }"
       x-init="setTimeout(() => mounted = true, 50)">
 
@@ -162,7 +175,7 @@
                         <!-- No. HP / WhatsApp -->
                         <div>
                             <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1">
-                                No. HP / WhatsApp <span class="text-slate-400 font-normal">(Opsional)</span>
+                                No. HP / WhatsApp <span class="text-rose-500">*</span>
                             </label>
                             <div class="relative input-interactive rounded-xl group">
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#1a4f8b] group-focus-within:scale-110 transition-all duration-200">
@@ -174,6 +187,7 @@
                                        name="phone"
                                        id="phone"
                                        value="{{ old('phone') }}"
+                                       required
                                        placeholder="Contoh: 081234567890"
                                        class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition-all duration-200 bg-slate-50/60 hover:bg-white focus:bg-white @error('phone') border-rose-400 ring-2 ring-rose-100 @enderror">
                             </div>
@@ -185,26 +199,120 @@
 
                     <!-- Grid Kelas & Angkatan -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- Kelas -->
+                        <!-- Kelas (Tingkat & Rombel) -->
                         <div>
-                            <label for="kelas" class="block text-xs font-semibold text-slate-700 mb-1">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">
                                 Kelas <span class="text-rose-500">*</span>
                             </label>
-                            <div class="relative input-interactive rounded-xl group">
-                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-[#1a4f8b] transition-all duration-200">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                    </svg>
+                            <input type="hidden" name="kelas_tingkat" :value="kelasTingkat">
+                            <input type="hidden" name="kelas_huruf" :value="kelasHuruf">
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <!-- Dropdown Tingkat -->
+                                <div class="relative" @click.outside="tingkatOpen = false" @keydown.escape.window="tingkatOpen = false">
+                                    <button type="button"
+                                            @click="tingkatOpen = !tingkatOpen; hurufOpen = false"
+                                            :class="[
+                                                tingkatOpen ? 'ring-2 ring-[#1a4f8b]/20 border-[#1a4f8b] bg-white' : 'border-slate-200 bg-slate-50/60 hover:bg-white',
+                                                {{ $errors->has('kelas_tingkat') ? "'border-rose-400 ring-2 ring-rose-100'" : "''" }}
+                                            ]"
+                                            class="w-full pl-9 pr-8 py-2 rounded-xl border text-left transition-all duration-200 flex items-center justify-between outline-none relative">
+                                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors duration-200"
+                                             :class="tingkatOpen || kelasTingkat ? 'text-[#1a4f8b]' : 'text-slate-400'">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                            </svg>
+                                        </div>
+                                        <span class="text-xs truncate"
+                                              :class="kelasTingkat ? 'font-medium text-slate-900' : 'text-slate-400'"
+                                              x-text="kelasTingkat ? 'Kelas ' + kelasTingkat : 'Tingkat'"></span>
+                                        <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                                            <svg class="w-3.5 h-3.5 transition-transform duration-200"
+                                                 :class="tingkatOpen ? 'rotate-180 text-[#1a4f8b]' : ''"
+                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                            </svg>
+                                        </div>
+                                    </button>
+
+                                    <div x-cloak
+                                         x-show="tingkatOpen"
+                                         x-transition:enter="transition ease-out duration-150"
+                                         x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
+                                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                         x-transition:leave="transition ease-in duration-100"
+                                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                                         x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
+                                         class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 py-1.5 z-40 overflow-hidden">
+                                        <template x-for="opt in tingkatOptions" :key="opt.value">
+                                            <button type="button"
+                                                    @click="kelasTingkat = opt.value; tingkatOpen = false; if (!availableLetters.includes(kelasHuruf)) { kelasHuruf = ''; }"
+                                                    :class="kelasTingkat === opt.value ? 'bg-blue-50/90 text-[#1a4f8b]' : 'text-slate-700 hover:bg-slate-50'"
+                                                    class="w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 transition">
+                                                <div class="min-w-0">
+                                                    <div class="text-xs font-semibold leading-tight" x-text="opt.label"></div>
+                                                    <div class="text-[10px] mt-0.5"
+                                                         :class="kelasTingkat === opt.value ? 'text-[#1a4f8b]/75' : 'text-slate-400'"
+                                                         x-text="opt.desc"></div>
+                                                </div>
+                                                <svg x-show="kelasTingkat === opt.value" class="w-4 h-4 text-[#1a4f8b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            </button>
+                                        </template>
+                                    </div>
                                 </div>
-                                <input type="text"
-                                       name="kelas"
-                                       id="kelas"
-                                       value="{{ old('kelas') }}"
-                                       required
-                                       placeholder="Contoh: X-1 / XI IPA 2"
-                                       class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-[#1a4f8b]/20 focus:border-[#1a4f8b] outline-none transition-all duration-200 bg-slate-50/60 hover:bg-white focus:bg-white @error('kelas') border-rose-400 ring-2 ring-rose-100 @enderror">
+
+                                <!-- Dropdown Rombel -->
+                                <div class="relative" @click.outside="hurufOpen = false" @keydown.escape.window="hurufOpen = false">
+                                    <button type="button"
+                                            @click="if (kelasTingkat) { hurufOpen = !hurufOpen; tingkatOpen = false; }"
+                                            :disabled="!kelasTingkat"
+                                            :class="[
+                                                hurufOpen ? 'ring-2 ring-[#1a4f8b]/20 border-[#1a4f8b] bg-white' : 'border-slate-200 bg-slate-50/60 hover:bg-white',
+                                                !kelasTingkat ? 'opacity-60 cursor-not-allowed' : '',
+                                                {{ $errors->has('kelas_huruf') ? "'border-rose-400 ring-2 ring-rose-100'" : "''" }}
+                                            ]"
+                                            class="w-full pl-3.5 pr-8 py-2 rounded-xl border text-left transition-all duration-200 flex items-center justify-between outline-none relative">
+                                        <span class="text-xs truncate"
+                                              :class="kelasHuruf ? 'font-medium text-slate-900' : 'text-slate-400'"
+                                              x-text="kelasHuruf ? 'Rombel ' + kelasHuruf : 'Rombel'"></span>
+                                        <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-slate-400">
+                                            <svg class="w-3.5 h-3.5 transition-transform duration-200"
+                                                 :class="hurufOpen ? 'rotate-180 text-[#1a4f8b]' : ''"
+                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                            </svg>
+                                        </div>
+                                    </button>
+
+                                    <div x-cloak
+                                         x-show="hurufOpen"
+                                         x-transition:enter="transition ease-out duration-150"
+                                         x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
+                                         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                                         x-transition:leave="transition ease-in duration-100"
+                                         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                                         x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
+                                         class="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 py-1.5 z-40 max-h-48 overflow-y-auto">
+                                        <template x-for="huruf in availableLetters" :key="huruf">
+                                            <button type="button"
+                                                    @click="kelasHuruf = huruf; hurufOpen = false"
+                                                    :class="kelasHuruf === huruf ? 'bg-blue-50/90 text-[#1a4f8b]' : 'text-slate-700 hover:bg-slate-50'"
+                                                    class="w-full px-3.5 py-2 text-left flex items-center justify-between gap-2 transition">
+                                                <span class="text-xs font-semibold" x-text="kelasTingkat + '-' + huruf"></span>
+                                                <svg x-show="kelasHuruf === huruf" class="w-4 h-4 text-[#1a4f8b] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
                             </div>
-                            @error('kelas')
+                            @error('kelas_tingkat')
+                                <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
+                            @enderror
+                            @error('kelas_huruf')
                                 <p class="text-xs text-rose-600 mt-1">{{ $message }}</p>
                             @enderror
                         </div>

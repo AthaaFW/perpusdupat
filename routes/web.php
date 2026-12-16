@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnualReportController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BookController;
@@ -22,6 +23,13 @@ Route::get('/', function () {
 
     return redirect()->route('login');
 });
+
+// Public Kiosk Routes (Student Self-Service Station)
+Route::get('/kiosk', [KioskController::class, 'index'])->name('kiosk.index');
+Route::get('/kiosk/books', [KioskController::class, 'books'])->name('kiosk.books');
+Route::post('/kiosk/check-in', [KioskController::class, 'checkIn'])->name('kiosk.check-in');
+Route::post('/kiosk/loans', [KioskController::class, 'borrow'])->name('kiosk.loans');
+Route::post('/kiosk/register', [KioskController::class, 'registerStudent'])->name('kiosk.register');
 
 // Guest Auth Routes
 Route::middleware('guest')->group(function () {
@@ -55,11 +63,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
         Route::post('/loans/{loan}/return', [LoanController::class, 'returnBook'])->name('loans.return');
         Route::get('/loans/export', [LoanController::class, 'export'])->name('loans.export');
-
-        // Kiosk
-        Route::get('/kiosk', [KioskController::class, 'index'])->name('kiosk.index');
-        Route::post('/kiosk/check-in', [KioskController::class, 'checkIn'])->name('kiosk.check-in');
-        Route::post('/kiosk/register', [KioskController::class, 'registerStudent'])->name('kiosk.register');
+        Route::get('/reports/annual', [AnnualReportController::class, 'export'])->name('reports.annual');
 
         // Manajemen Siswa (Aktif, Lulus/Alumni, Keluar/Dihapus)
         Route::get('/students', [StudentController::class, 'index'])->name('students.index');

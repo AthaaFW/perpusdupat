@@ -29,7 +29,7 @@ class BookController extends Controller
         $categoryId = $request->query('category_id');
         $availability = $request->query('availability');
 
-        $query = Book::with('category:id,name,code,is_bulk_loanable')
+        $query = Book::with('category:id,name,code,type,is_bulk_loanable')
             ->search($search);
 
         if ($categoryId) {
@@ -56,7 +56,7 @@ class BookController extends Controller
             ]);
         }
 
-        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'is_bulk_loanable']);
+        $categories = Category::orderBy('code')->orderBy('name')->get(['id', 'name', 'code', 'type', 'is_bulk_loanable']);
 
         return view('books.index', compact('books', 'categories', 'search', 'categoryId', 'availability'));
     }
@@ -68,9 +68,10 @@ class BookController extends Controller
     {
         Gate::authorize('create', Book::class);
 
-        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'is_bulk_loanable']);
+        $golongans = Category::golongan()->orderBy('code')->get(['id', 'name', 'code', 'type', 'is_bulk_loanable']);
+        $kategoris = Category::kategori()->orderBy('name')->get(['id', 'name', 'code', 'type', 'is_bulk_loanable']);
 
-        return view('books.create', compact('categories'));
+        return view('books.create', compact('golongans', 'kategoris'));
     }
 
     /**
@@ -79,6 +80,8 @@ class BookController extends Controller
     public function store(StoreBookRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $validated['category_id'] = $validated['golongan_id'] ?? $validated['kategori_id'] ?? $validated['category_id'];
+        unset($validated['golongan_id'], $validated['kategori_id']);
 
         if ($request->hasFile('cover_image')) {
             $path = $request->file('cover_image')->store('books', 'public');
@@ -99,9 +102,11 @@ class BookController extends Controller
     {
         Gate::authorize('update', $book);
 
-        $categories = Category::orderBy('name')->get(['id', 'name', 'code', 'is_bulk_loanable']);
+        $book->loadMissing('category:id,type');
+        $golongans = Category::golongan()->orderBy('code')->get(['id', 'name', 'code', 'type', 'is_bulk_loanable']);
+        $kategoris = Category::kategori()->orderBy('name')->get(['id', 'name', 'code', 'type', 'is_bulk_loanable']);
 
-        return view('books.edit', compact('book', 'categories'));
+        return view('books.edit', compact('book', 'golongans', 'kategoris'));
     }
 
     /**
@@ -110,6 +115,8 @@ class BookController extends Controller
     public function update(UpdateBookRequest $request, Book $book): RedirectResponse
     {
         $validated = $request->validated();
+        $validated['category_id'] = $validated['golongan_id'] ?? $validated['kategori_id'] ?? $validated['category_id'];
+        unset($validated['golongan_id'], $validated['kategori_id']);
 
         if ($request->hasFile('cover_image')) {
             if ($book->cover_image && Storage::disk('public')->exists($book->cover_image)) {
@@ -159,7 +166,7 @@ class BookController extends Controller
         $storedPath = $file->storeAs('imports', 'import_'.time().'_'.$file->getClientOriginalName());
         $fullPath = Storage::path($storedPath);
 
-        $result = $excelService->importBooksChunked($fullPath);
+        $result = $excelService->importBooks($fullPath);
 
         // Remove uploaded temp file
         Storage::delete($storedPath);

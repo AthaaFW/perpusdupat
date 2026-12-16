@@ -186,15 +186,24 @@
                 </div>
             </div>
 
-            <!-- Category Filter -->
+            <!-- Category / Golongan Filter -->
             <div>
                 <select name="category_id" class="w-full px-3 py-2.5 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-[#1a4f8b] focus:border-[#1a4f8b] outline-none transition bg-white">
-                    <option value="">Semua Kategori (DDC)</option>
-                    @foreach($categories as $category)
-                        <option value="{{ $category->id }}" {{ $categoryId == $category->id ? 'selected' : '' }}>
-                            {{ $category->code }} - {{ $category->name }}
-                        </option>
-                    @endforeach
+                    <option value="">Semua Golongan & Kategori</option>
+                    <optgroup label="Golongan (DDC)">
+                        @foreach($categories->where('type', 'golongan') as $category)
+                            <option value="{{ $category->id }}" {{ $categoryId == $category->id ? 'selected' : '' }}>
+                                {{ $category->code }} - {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </optgroup>
+                    <optgroup label="Kategori">
+                        @foreach($categories->where('type', 'kategori') as $category)
+                            <option value="{{ $category->id }}" {{ $categoryId == $category->id ? 'selected' : '' }}>
+                                {{ $category->name }} ({{ $category->code }})
+                            </option>
+                        @endforeach
+                    </optgroup>
                 </select>
             </div>
 
@@ -382,15 +391,16 @@
                 <div class="p-3.5 rounded-lg bg-[#e2e8f0]/25 border border-[#e2e8f0] text-xs text-gray-700 space-y-1.5">
                     <div class="font-semibold text-gray-900">Petunjuk Import:</div>
                     <ul class="list-disc list-inside space-y-0.5 text-gray-600 text-[11px]">
-                        <li>Pastikan format kolom: <code class="font-mono bg-[#e2e8f0]/60 px-1 py-0.5 rounded text-gray-800">[ISBN, Judul, Penulis, Penerbit, Tahun, Kode_Kategori, Lokasi_Rak, Jumlah]</code></li>
+                        <li>Gunakan template resmi — layout sel sudah tetap: baris 1 header, data mulai baris 3 (satu buku per baris), dibaca sampai baris terakhir yang terisi.</li>
+                        <li>Kolom: <code class="font-mono bg-[#e2e8f0]/60 px-1 py-0.5 rounded text-gray-800">A=ISBN, B=Judul, C=Penulis, D=Penerbit, E=Tahun, F=Jumlah_Halaman, G=Kode_Kategori, H=Lokasi_Rak, I=Sinopsis, J=Jumlah</code></li>
+                        <li>Baris kosong akan dilewati. Sel di luar layout diabaikan.</li>
                         <li>Buku dengan ISBN yang sudah ada akan otomatis di-update stoknya.</li>
-                        <li>Proses import menggunakan stream chunking agar hemat memori server LAN.</li>
                     </ul>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Pilih Berkas Excel (.xlsx, .xls, .csv)</label>
-                    <input type="file" name="file" required accept=".xlsx,.xls,.csv" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-[#1a4f8b] file:text-white hover:file:bg-[#153e75] cursor-pointer border border-[#e2e8f0] rounded-lg p-2 bg-white">
+                    <label class="block text-xs font-medium text-gray-700 mb-1.5">Pilih Berkas Excel (.xlsx, .xls)</label>
+                    <input type="file" name="file" required accept=".xlsx,.xls" class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-[#1a4f8b] file:text-white hover:file:bg-[#153e75] cursor-pointer border border-[#e2e8f0] rounded-lg p-2 bg-white">
                 </div>
 
                 <div class="flex items-center justify-between pt-3 border-t border-[#e2e8f0]">
