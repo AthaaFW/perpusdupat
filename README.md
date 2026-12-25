@@ -1,4 +1,4 @@
-# Perpus Dupat — Panduan Penggunaan dan Belajar Proyek
+# Perpus Dupat — Panduan Penggunaan dan Belajar Proyek (EXPERIMENTAL)
 
 Perpus Dupat adalah aplikasi perpustakaan sekolah untuk mengelola katalog buku, peminjaman, pengembalian, kunjungan, dan laporan Excel. Aplikasi juga menyediakan kios presensi tanpa login serta API untuk integrasi scanner ISBN.
 
@@ -10,26 +10,26 @@ Untuk demo dari scanner Flutter di HP sampai buku muncul di web, ikuti [Panduan 
 
 ## 1. Gambaran fitur dan pengguna
 
-| Pengguna | Fitur utama |
-| --- | --- |
-| Pustakawan | Dashboard statistik, tambah/edit/hapus buku, impor katalog, catat pinjaman, setujui pengajuan, proses pengembalian, kelola kunjungan, ekspor laporan |
-| Murid | Dashboard pribadi, telusuri katalog, ajukan pinjaman, lihat pinjaman dan kunjungan pribadi, catat kunjungan |
-| Pengunjung kios | Masukkan NIS yang sudah terdaftar dan tujuan kunjungan tanpa login |
-| Perangkat scanner | Kirim data ISBN melalui API bertoken untuk membuat buku atau menambah stok |
+| Pengguna          | Fitur utama                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pustakawan        | Dashboard statistik, tambah/edit/hapus buku, impor katalog, catat pinjaman, setujui pengajuan, proses pengembalian, kelola kunjungan, ekspor laporan |
+| Murid             | Dashboard pribadi, telusuri katalog, ajukan pinjaman, lihat pinjaman dan kunjungan pribadi, catat kunjungan                                          |
+| Pengunjung kios   | Masukkan NIS yang sudah terdaftar dan tujuan kunjungan tanpa login                                                                                   |
+| Perangkat scanner | Kirim data ISBN melalui API bertoken untuk membuat buku atau menambah stok                                                                           |
 
 Belum tersedia halaman registrasi, pengelolaan akun murid, perubahan password, atau pengelolaan kategori khusus pada route yang ada. Akun awal dan kategori contoh dibuat oleh seeder. Penambahan akun operasional memerlukan penanganan oleh pengembang; jangan mencari menu pengguna yang belum diimplementasikan.
 
 ## 2. Teknologi
 
-| Bagian | Teknologi |
-| --- | --- |
-| Backend | PHP dengan persyaratan proyek `^8.3`; Laravel `v13.33.0` di `composer.lock` |
-| Antarmuka | Blade untuk HTML, Alpine.js 3 untuk interaksi, Tailwind CSS 4 untuk tampilan |
-| Build aset | Vite `8.3.1` di `package-lock.json` |
-| Database bawaan | SQLite sesuai `.env.example` |
-| Autentikasi API | Laravel Sanctum `v4.3.3` di lock |
-| Excel | PhpSpreadsheet `5.10.0`, FastExcel `v5.17.0` di lock |
-| Pengujian | Pest; konfigurasi database pengujian SQLite dalam memori |
+| Bagian          | Teknologi                                                                    |
+| --------------- | ---------------------------------------------------------------------------- |
+| Backend         | PHP dengan persyaratan proyek `^8.3`; Laravel `v13.33.0` di `composer.lock`  |
+| Antarmuka       | Blade untuk HTML, Alpine.js 3 untuk interaksi, Tailwind CSS 4 untuk tampilan |
+| Build aset      | Vite `8.3.1` di `package-lock.json`                                          |
+| Database bawaan | SQLite sesuai `.env.example`                                                 |
+| Autentikasi API | Laravel Sanctum `v4.3.3` di lock                                             |
+| Excel           | PhpSpreadsheet `5.10.0`, FastExcel `v5.17.0` di lock                         |
+| Pengujian       | Pest; konfigurasi database pengujian SQLite dalam memori                     |
 
 Composer akan memeriksa kecocokan versi PHP dan ekstensi terhadap seluruh dependensi. Vite yang terkunci mensyaratkan Node.js `^20.19.0` atau `>=22.12.0`.
 
@@ -97,13 +97,13 @@ Perangkat klien menggunakan IP LAN komputer server, port tersebut, lalu path `/l
 
 Akun berikut dibuat oleh `DatabaseSeeder`, bukan jaminan bahwa akun sudah ada pada database yang belum diinisialisasi.
 
-| Peran | NIS/NIP atau login | Password demo |
-| --- | --- | --- |
-| Administrator | `admin` | `password` |
-| Pustakawan | `198501012010011001` | `password` |
-| Ahmad Pratama | `2024101` | `password` |
-| Siti Nurhaliza | `2024102` | `password` |
-| Budi Santoso | `2024103` | `password` |
+| Peran          | NIS/NIP atau login   | Password demo |
+| -------------- | -------------------- | ------------- |
+| Administrator  | `admin`              | `password`    |
+| Pustakawan     | `198501012010011001` | `password`    |
+| Ahmad Pratama  | `2024101`            | `password`    |
+| Siti Nurhaliza | `2024102`            | `password`    |
+| Budi Santoso   | `2024103`            | `password`    |
 
 Form login menerima NIS/NIP atau email akun. Setelah login, pustakawan masuk ke dashboard pustakawan dan murid ke dashboard murid. Lima percobaan gagal pada kombinasi login dan IP akan memicu pembatasan login sementara. Akun demo menggunakan password publik; siapkan kredensial berbeda sebelum pemakaian nyata melalui pengelolaan akun oleh pengembang.
 
@@ -126,9 +126,9 @@ Buku dengan pinjaman berstatus `dipinjam`, `terlambat`, atau `menunggu_persetuju
 2. Hapus atau ganti baris contoh template sebelum memasukkan koleksi sendiri.
 3. Pertahankan header berikut:
 
-| ISBN | Judul | Penulis | Penerbit | Tahun | Kode_Kategori | Lokasi_Rak | Jumlah |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 9786020332956 | Bumi Manusia | Pramoedya Ananta Toer | Hasta Mitra | 2005 | 800 | Rak-A1 | 2 |
+| ISBN          | Judul        | Penulis               | Penerbit    | Tahun | Kode_Kategori | Lokasi_Rak | Jumlah |
+| ------------- | ------------ | --------------------- | ----------- | ----- | ------------- | ---------- | ------ |
+| 9786020332956 | Bumi Manusia | Pramoedya Ananta Toer | Hasta Mitra | 2005  | 800           | Rak-A1     | 2      |
 
 4. Simpan ISBN dan kode kategori sebagai teks agar angka nol di depan tidak hilang.
 5. Unggah berkas, lalu periksa jumlah baris berhasil, diperbarui, dan gagal.
@@ -197,22 +197,22 @@ Contoh body:
 
 ```json
 {
-  "isbn": "9786020332956",
-  "title": "Bumi Manusia",
-  "author": "Pramoedya Ananta Toer",
-  "stock": 1,
-  "rack_location": "Rak-A1"
+    "isbn": "9786020332956",
+    "title": "Bumi Manusia",
+    "author": "Pramoedya Ananta Toer",
+    "stock": 1,
+    "rack_location": "Rak-A1"
 }
 ```
 
 `isbn`, `title`, dan `stock` wajib, termasuk ketika ISBN sudah ada. Stok per permintaan antara 1 dan 1000. Field tambahan: `publisher`, `publication_year`, `category_id`, dan `cover_image` berupa string lokasi/URL, bukan upload berkas.
 
-| Respons | Makna |
-| --- | --- |
-| 201, `data.action=book_created` | ISBN baru dibuat |
+| Respons                              | Makna                                              |
+| ------------------------------------ | -------------------------------------------------- |
+| 201, `data.action=book_created`      | ISBN baru dibuat                                   |
 | 200, `data.action=stock_incremented` | ISBN lama ditambah stoknya dan metadata diperbarui |
-| 401 | Autentikasi tidak sah/tidak tersedia |
-| 422 | Validasi payload gagal |
+| 401                                  | Autentikasi tidak sah/tidak tersedia               |
+| 422                                  | Validasi payload gagal                             |
 
 Tanpa `category_id`, API memakai kategori `000`, termasuk saat memperbarui ISBN lama. Kirim ID kategori yang benar jika kategori lama perlu dipertahankan. Pengiriman ulang bukan operasi netral: stok akan bertambah lagi.
 
@@ -234,23 +234,23 @@ Regenerasi mencabut token akun scanner yang lama, sehingga konfigurasi perangkat
 
 Alur umum: **browser → route → middleware → controller/Form Request → model atau service → database → Blade/JSON**. Middleware memeriksa login/peran; Form Request memvalidasi masukan; policy mengatur izin tindakan; controller mengoordinasikan proses; model mewakili data; Blade menampilkan halaman.
 
-| Lokasi | Tanggung jawab |
-| --- | --- |
-| `routes/web.php` | Halaman web, login, kios, buku, pinjaman, kunjungan |
-| `routes/api.php` | API Sanctum dan scanner versi 1 |
-| `bootstrap/app.php` | Pendaftaran route, alias middleware `role`, respons exception API |
-| `app/Http/Controllers` | Alur dashboard dan operasi aplikasi |
-| `app/Http/Requests` | Validasi login, buku, pinjaman, kunjungan, scanner |
-| `app/Http/Middleware/EnsureRole.php` | Pembatasan akses berdasarkan peran |
-| `app/Policies` | Izin operasi buku, pinjaman, dan kunjungan |
-| `app/Models` | Relasi dan query data; perhitungan denda berada di `Loan` |
-| `app/Services/ExcelReportService.php` | Impor katalog, template, laporan Excel |
-| `resources/views` | Tampilan Blade per fitur |
-| `resources/js`, `resources/css` | Aset antarmuka yang dibangun Vite |
-| `database/migrations` | Struktur tabel |
-| `database/seeders/DatabaseSeeder.php` | Akun dan data demo |
-| `app/Console/Commands` | Perintah inisialisasi dan token scanner |
-| `tests/Feature` | Pengujian fitur yang sudah tersedia |
+| Lokasi                                | Tanggung jawab                                                    |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| `routes/web.php`                      | Halaman web, login, kios, buku, pinjaman, kunjungan               |
+| `routes/api.php`                      | API Sanctum dan scanner versi 1                                   |
+| `bootstrap/app.php`                   | Pendaftaran route, alias middleware `role`, respons exception API |
+| `app/Http/Controllers`                | Alur dashboard dan operasi aplikasi                               |
+| `app/Http/Requests`                   | Validasi login, buku, pinjaman, kunjungan, scanner                |
+| `app/Http/Middleware/EnsureRole.php`  | Pembatasan akses berdasarkan peran                                |
+| `app/Policies`                        | Izin operasi buku, pinjaman, dan kunjungan                        |
+| `app/Models`                          | Relasi dan query data; perhitungan denda berada di `Loan`         |
+| `app/Services/ExcelReportService.php` | Impor katalog, template, laporan Excel                            |
+| `resources/views`                     | Tampilan Blade per fitur                                          |
+| `resources/js`, `resources/css`       | Aset antarmuka yang dibangun Vite                                 |
+| `database/migrations`                 | Struktur tabel                                                    |
+| `database/seeders/DatabaseSeeder.php` | Akun dan data demo                                                |
+| `app/Console/Commands`                | Perintah inisialisasi dan token scanner                           |
+| `tests/Feature`                       | Pengujian fitur yang sudah tersedia                               |
 
 Relasi data utama:
 
@@ -300,17 +300,17 @@ Pengujian yang tersedia mencakup otorisasi, persetujuan/pengembalian, API scanne
 php artisan test --compact --no-interaction
 ```
 
-| Masalah | Yang diperiksa |
-| --- | --- |
-| `php` atau `composer` tidak dikenali | Instalasi executable dan PATH terminal |
-| `vendor/autoload.php` tidak ditemukan | Jalankan `composer install` |
-| SQLite/tabel tidak ditemukan | Berkas database, koneksi `.env`, ekstensi PDO SQLite, migrasi |
-| Kunci aplikasi kosong | Untuk instalasi baru, jalankan `key:generate` |
-| Vite manifest hilang/tampilan belum berubah | Jalankan `npm run build` atau server `npm run dev` |
-| Sampul upload tidak muncul | Periksa `storage:link` dan berkas di `storage/app/public/books` |
-| Login demo gagal | Pastikan database yang digunakan memang telah di-seed dan gunakan NIS/email yang benar |
-| API scanner 401 | Periksa Bearer token; seeder atau regenerasi mungkin telah mencabut token lama |
-| NIS kios tidak ditemukan | Akun belum ada atau NIS tidak cocok |
-| Stok melonjak setelah impor | ISBN yang sudah ada ditambah stoknya setiap kali diimpor |
+| Masalah                                     | Yang diperiksa                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `php` atau `composer` tidak dikenali        | Instalasi executable dan PATH terminal                                                 |
+| `vendor/autoload.php` tidak ditemukan       | Jalankan `composer install`                                                            |
+| SQLite/tabel tidak ditemukan                | Berkas database, koneksi `.env`, ekstensi PDO SQLite, migrasi                          |
+| Kunci aplikasi kosong                       | Untuk instalasi baru, jalankan `key:generate`                                          |
+| Vite manifest hilang/tampilan belum berubah | Jalankan `npm run build` atau server `npm run dev`                                     |
+| Sampul upload tidak muncul                  | Periksa `storage:link` dan berkas di `storage/app/public/books`                        |
+| Login demo gagal                            | Pastikan database yang digunakan memang telah di-seed dan gunakan NIS/email yang benar |
+| API scanner 401                             | Periksa Bearer token; seeder atau regenerasi mungkin telah mencabut token lama         |
+| NIS kios tidak ditemukan                    | Akun belum ada atau NIS tidak cocok                                                    |
+| Stok melonjak setelah impor                 | ISBN yang sudah ada ditambah stoknya setiap kali diimpor                               |
 
 Perubahan dokumentasi ini tidak mengubah kode aplikasi. Tes aplikasi tidak dijalankan pada pembaruan dokumentasi ini. Riwayat diagnosis dan batas verifikasi runtime dijelaskan dalam [panduan menjalankan web](PANDUAN-MENJALANKAN.md).
