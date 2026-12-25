@@ -7,10 +7,55 @@ use App\Http\Requests\Api\IsbnScanRequest;
 use App\Models\Book;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class BookApiController extends Controller
 {
+    /**
+     * Paginated book catalog with search, category, and availability filters.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $query = Book::with('category:id,code,name,type,is_bulk_loanable')
+            ->search($request->query('search'));
+
+        if ($categoryId = $request->query('category_id')) {
+            $query->where('category_id', (int) $categoryId);
+        }
+
+        if ($request->boolean('available')) {
+            $query->available();
+        }
+
+        $perPage = min(max((int) $request->query('per_page', 15), 1), 50);
+        $books = $query->orderBy('title')->paginate($perPage);
+
+        return response()->json([
+            'success' => true,
+            'data' => $books->items(),
+            'meta' => [
+                'current_page' => $books->currentPage(),
+                'last_page' => $books->lastPage(),
+                'per_page' => $books->perPage(),
+                'total' => $books->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Show full details for a single book.
+     */
+    public function show(Book $book): JsonResponse
+    {
+        $book->load('category:id,code,name,type,is_bulk_loanable');
+
+        return response()->json([
+            'success' => true,
+            'data' => $book,
+        ]);
+    }
+
     /**
      * List available Golongan and Kategori for the mobile scanner app.
      */
