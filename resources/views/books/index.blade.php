@@ -281,10 +281,10 @@
                             </div>
                         </div>
                         @if($book->jumlah_halaman)
-                            <div class="flex items-center justify-between">
+                            <!-- <div class="flex items-center justify-between">
                                 <span>Halaman:</span>
                                 <span class="text-slate-600">{{ number_format($book->jumlah_halaman) }} hlm</span>
-                            </div>
+                            </div> -->
                         @endif
                     </div>
                 </div>

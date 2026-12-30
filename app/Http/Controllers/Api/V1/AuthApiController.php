@@ -182,6 +182,7 @@ class AuthApiController extends Controller
             'angkatan' => $user->angkatan,
             'status' => $user->status ?? 'aktif',
             'is_lulus' => $user->isLulus(),
+            'has_unfinished_loans' => $user->isMurid() ? $user->hasUnfinishedLoans() : false,
         ];
     }
 }

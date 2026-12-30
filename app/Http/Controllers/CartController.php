@@ -18,7 +18,7 @@ class CartController extends Controller
     public const SESSION_KEY = 'loan_cart';
 
     /** Maximum number of books per checkout. */
-    public const MAX_ITEMS = 5;
+    public const MAX_ITEMS = 2;
 
     public static function ids(Request $request): array
     {

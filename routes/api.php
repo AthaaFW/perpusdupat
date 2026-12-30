@@ -13,6 +13,22 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::prefix('v1')->group(function () {
+    // Public media proxy with CORS headers (useful for Flutter Web during local dev)
+    Route::get('/storage/{path}', function (string $path) {
+        $baseDir = realpath(storage_path('app/public'));
+        $fullPath = $baseDir ? realpath($baseDir.DIRECTORY_SEPARATOR.$path) : false;
+
+        abort_unless(
+            $baseDir && $fullPath && str_starts_with($fullPath, $baseDir.DIRECTORY_SEPARATOR) && is_file($fullPath),
+            404
+        );
+
+        return response()->file($fullPath, [
+            'Access-Control-Allow-Origin' => '*',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    })->where('path', '.*');
+
     // Public Student Auth
     Route::post('/auth/login', [AuthApiController::class, 'login']);
     Route::post('/auth/register', [AuthApiController::class, 'register']);
